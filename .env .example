@@ -1,0 +1,2 @@
+DB_PATH="postgres://postgres:postgres@localhost:5432/capex?sslmode=disable"
+PLATFORM="dev"
