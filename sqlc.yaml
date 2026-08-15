@@ -1,0 +1,11 @@
+version: "2"
+sql:
+  - schema: "./sql/schema"
+    queries: "./sql/queries"
+    engine: "postgresql"
+    name: "capex"
+    database:
+      uri: "postgres://postgres:${PG_PASSWORD}@192.168.1.5:5432/capex?sslmode=disable"
+    gen:
+      go:
+        out: "./internal/database"
