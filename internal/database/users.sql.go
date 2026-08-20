@@ -11,7 +11,7 @@ import (
 	"github.com/google/uuid"
 )
 
-const createUser = `-- name: createUser :one
+const createUser = `-- name: CreateUser :one
 INSERT INTO users (id, created_at, updated_at, name, email, password) 
 VALUES (
     gen_random_uuid(),
@@ -24,13 +24,13 @@ VALUES (
 RETURNING id, created_at, updated_at, name, email, password
 `
 
-type createUserParams struct {
+type CreateUserParams struct {
 	Name     string
 	Email    string
 	Password string
 }
 
-func (q *Queries) createUser(ctx context.Context, arg createUserParams) (User, error) {
+func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
 	row := q.db.QueryRowContext(ctx, createUser, arg.Name, arg.Email, arg.Password)
 	var i User
 	err := row.Scan(
@@ -44,11 +44,11 @@ func (q *Queries) createUser(ctx context.Context, arg createUserParams) (User, e
 	return i, err
 }
 
-const getUserByName = `-- name: getUserByName :one
+const getUserByName = `-- name: GetUserByName :one
 SELECT id, created_at, updated_at, name, email, password FROM users WHERE name = $1
 `
 
-func (q *Queries) getUserByName(ctx context.Context, name string) (User, error) {
+func (q *Queries) GetUserByName(ctx context.Context, name string) (User, error) {
 	row := q.db.QueryRowContext(ctx, getUserByName, name)
 	var i User
 	err := row.Scan(
@@ -62,11 +62,11 @@ func (q *Queries) getUserByName(ctx context.Context, name string) (User, error) 
 	return i, err
 }
 
-const getUserByUUID = `-- name: getUserByUUID :one
+const getUserByUUID = `-- name: GetUserByUUID :one
 SELECT id, created_at, updated_at, name, email, password FROM users WHERE id = $1
 `
 
-func (q *Queries) getUserByUUID(ctx context.Context, id uuid.UUID) (User, error) {
+func (q *Queries) GetUserByUUID(ctx context.Context, id uuid.UUID) (User, error) {
 	row := q.db.QueryRowContext(ctx, getUserByUUID, id)
 	var i User
 	err := row.Scan(
@@ -80,24 +80,24 @@ func (q *Queries) getUserByUUID(ctx context.Context, id uuid.UUID) (User, error)
 	return i, err
 }
 
-const listUserTable = `-- name: listUserTable :many
+const listUserTable = `-- name: ListUserTable :many
 SELECT name, email FROM users
 `
 
-type listUserTableRow struct {
+type ListUserTableRow struct {
 	Name  string
 	Email string
 }
 
-func (q *Queries) listUserTable(ctx context.Context) ([]listUserTableRow, error) {
+func (q *Queries) ListUserTable(ctx context.Context) ([]ListUserTableRow, error) {
 	rows, err := q.db.QueryContext(ctx, listUserTable)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []listUserTableRow
+	var items []ListUserTableRow
 	for rows.Next() {
-		var i listUserTableRow
+		var i ListUserTableRow
 		if err := rows.Scan(&i.Name, &i.Email); err != nil {
 			return nil, err
 		}
@@ -112,11 +112,11 @@ func (q *Queries) listUserTable(ctx context.Context) ([]listUserTableRow, error)
 	return items, nil
 }
 
-const wipeUserTable = `-- name: wipeUserTable :exec
+const wipeUserTable = `-- name: WipeUserTable :exec
 DELETE FROM users
 `
 
-func (q *Queries) wipeUserTable(ctx context.Context) error {
+func (q *Queries) WipeUserTable(ctx context.Context) error {
 	_, err := q.db.ExecContext(ctx, wipeUserTable)
 	return err
 }

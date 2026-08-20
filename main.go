@@ -57,6 +57,14 @@ func main() {
 	r.Get("/", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("CAPEX API is running"))
 	})
+	r.Get("/reset", func(w http.ResponseWriter, r *http.Request) {
+		apicfg.db.WipeUserTable(r.Context())
+		apicfg.db.WipeContributorTable(r.Context())
+		apicfg.db.WipeBanlistTable(r.Context())
+		apicfg.db.WipeEventTable(r.Context())
+		apicfg.db.WipeStatusTable(r.Context())
+		w.Write([]byte("CAPEX API reset"))
+	})
 	http.ListenAndServe(":8080", r)
 
 }

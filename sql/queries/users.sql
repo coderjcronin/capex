@@ -1,4 +1,4 @@
--- name: createUser :one
+-- name: CreateUser :one
 INSERT INTO users (id, created_at, updated_at, name, email, password) 
 VALUES (
     gen_random_uuid(),
@@ -10,14 +10,14 @@ VALUES (
 ) 
 RETURNING *;
 
--- name: getUserByUUID :one
+-- name: GetUserByUUID :one
 SELECT * FROM users WHERE id = $1;
 
--- name: getUserByName :one
+-- name: GetUserByName :one
 SELECT * FROM users WHERE name = $1;
 
--- name: wipeUserTable :exec
+-- name: WipeUserTable :exec
 DELETE FROM users;
 
--- name: listUserTable :many
+-- name: ListUserTable :many
 SELECT name, email FROM users;

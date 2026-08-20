@@ -11,6 +11,18 @@ import (
 	"github.com/google/uuid"
 )
 
+type Banlist struct {
+	ID            int32
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	EffectiveAt   time.Time
+	ContributorID sql.NullInt32
+	Name          string
+	Reason        string
+	ExpiresAt     sql.NullTime
+	AdminNote     sql.NullString
+}
+
 type Contributor struct {
 	ID            int32
 	Cstatus       int32

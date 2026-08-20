@@ -1,4 +1,4 @@
--- name: createContributor :one
+-- name: CreateContributor :one
 INSERT INTO contributors (id, cStatus, created_at, updated_at, name, email, fetname, scenename, streetAddress, phone, joinDate, idVerified, ndaSigned, adminNote)
 VALUES (
     $1,
@@ -18,16 +18,16 @@ VALUES (
 )
 RETURNING *;
 
--- name: getContributorByID :one
+-- name: GetContributorByID :one
 SELECT * FROM contributors WHERE id = $1;
 
--- name: getContributorByName :one
+-- name: GetContributorByName :one
 SELECT * FROM contributors WHERE name = $1;
 
--- name: getContributorByEmail :one
+-- name: GetContributorByEmail :one
 SELECT * FROM contributors WHERE email = $1;
 
--- name: updateContributor :one
+-- name: UpdateContributor :one
 UPDATE contributors SET 
     cStatus = $2,
     updated_at = NOW(),
@@ -44,8 +44,8 @@ UPDATE contributors SET
 WHERE id = $1
 RETURNING *;
 
--- name: wipeContributorTable :exec
+-- name: WipeContributorTable :exec
 DELETE FROM contributors;
 
--- name: listContributorTable :many
+-- name: ListContributorTable :many
 SELECT id, name, fetname, scenename,email FROM contributors;

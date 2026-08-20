@@ -10,7 +10,7 @@ import (
 	"database/sql"
 )
 
-const createContributor = `-- name: createContributor :one
+const createContributor = `-- name: CreateContributor :one
 INSERT INTO contributors (id, cStatus, created_at, updated_at, name, email, fetname, scenename, streetAddress, phone, joinDate, idVerified, ndaSigned, adminNote)
 VALUES (
     $1,
@@ -31,7 +31,7 @@ VALUES (
 RETURNING id, cstatus, created_at, updated_at, name, email, fetname, scenename, streetaddress, phone, joindate, idverified, ndasigned, adminnote
 `
 
-type createContributorParams struct {
+type CreateContributorParams struct {
 	ID            int32
 	Cstatus       int32
 	Name          string
@@ -46,7 +46,7 @@ type createContributorParams struct {
 	Adminnote     sql.NullString
 }
 
-func (q *Queries) createContributor(ctx context.Context, arg createContributorParams) (Contributor, error) {
+func (q *Queries) CreateContributor(ctx context.Context, arg CreateContributorParams) (Contributor, error) {
 	row := q.db.QueryRowContext(ctx, createContributor,
 		arg.ID,
 		arg.Cstatus,
@@ -81,11 +81,11 @@ func (q *Queries) createContributor(ctx context.Context, arg createContributorPa
 	return i, err
 }
 
-const getContributorByEmail = `-- name: getContributorByEmail :one
+const getContributorByEmail = `-- name: GetContributorByEmail :one
 SELECT id, cstatus, created_at, updated_at, name, email, fetname, scenename, streetaddress, phone, joindate, idverified, ndasigned, adminnote FROM contributors WHERE email = $1
 `
 
-func (q *Queries) getContributorByEmail(ctx context.Context, email string) (Contributor, error) {
+func (q *Queries) GetContributorByEmail(ctx context.Context, email string) (Contributor, error) {
 	row := q.db.QueryRowContext(ctx, getContributorByEmail, email)
 	var i Contributor
 	err := row.Scan(
@@ -107,11 +107,11 @@ func (q *Queries) getContributorByEmail(ctx context.Context, email string) (Cont
 	return i, err
 }
 
-const getContributorByID = `-- name: getContributorByID :one
+const getContributorByID = `-- name: GetContributorByID :one
 SELECT id, cstatus, created_at, updated_at, name, email, fetname, scenename, streetaddress, phone, joindate, idverified, ndasigned, adminnote FROM contributors WHERE id = $1
 `
 
-func (q *Queries) getContributorByID(ctx context.Context, id int32) (Contributor, error) {
+func (q *Queries) GetContributorByID(ctx context.Context, id int32) (Contributor, error) {
 	row := q.db.QueryRowContext(ctx, getContributorByID, id)
 	var i Contributor
 	err := row.Scan(
@@ -133,11 +133,11 @@ func (q *Queries) getContributorByID(ctx context.Context, id int32) (Contributor
 	return i, err
 }
 
-const getContributorByName = `-- name: getContributorByName :one
+const getContributorByName = `-- name: GetContributorByName :one
 SELECT id, cstatus, created_at, updated_at, name, email, fetname, scenename, streetaddress, phone, joindate, idverified, ndasigned, adminnote FROM contributors WHERE name = $1
 `
 
-func (q *Queries) getContributorByName(ctx context.Context, name string) (Contributor, error) {
+func (q *Queries) GetContributorByName(ctx context.Context, name string) (Contributor, error) {
 	row := q.db.QueryRowContext(ctx, getContributorByName, name)
 	var i Contributor
 	err := row.Scan(
@@ -159,11 +159,11 @@ func (q *Queries) getContributorByName(ctx context.Context, name string) (Contri
 	return i, err
 }
 
-const listContributorTable = `-- name: listContributorTable :many
+const listContributorTable = `-- name: ListContributorTable :many
 SELECT id, name, fetname, scenename,email FROM contributors
 `
 
-type listContributorTableRow struct {
+type ListContributorTableRow struct {
 	ID        int32
 	Name      string
 	Fetname   sql.NullString
@@ -171,15 +171,15 @@ type listContributorTableRow struct {
 	Email     string
 }
 
-func (q *Queries) listContributorTable(ctx context.Context) ([]listContributorTableRow, error) {
+func (q *Queries) ListContributorTable(ctx context.Context) ([]ListContributorTableRow, error) {
 	rows, err := q.db.QueryContext(ctx, listContributorTable)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []listContributorTableRow
+	var items []ListContributorTableRow
 	for rows.Next() {
-		var i listContributorTableRow
+		var i ListContributorTableRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
@@ -200,7 +200,7 @@ func (q *Queries) listContributorTable(ctx context.Context) ([]listContributorTa
 	return items, nil
 }
 
-const updateContributor = `-- name: updateContributor :one
+const updateContributor = `-- name: UpdateContributor :one
 UPDATE contributors SET 
     cStatus = $2,
     updated_at = NOW(),
@@ -218,7 +218,7 @@ WHERE id = $1
 RETURNING id, cstatus, created_at, updated_at, name, email, fetname, scenename, streetaddress, phone, joindate, idverified, ndasigned, adminnote
 `
 
-type updateContributorParams struct {
+type UpdateContributorParams struct {
 	ID            int32
 	Cstatus       int32
 	Name          string
@@ -233,7 +233,7 @@ type updateContributorParams struct {
 	Adminnote     sql.NullString
 }
 
-func (q *Queries) updateContributor(ctx context.Context, arg updateContributorParams) (Contributor, error) {
+func (q *Queries) UpdateContributor(ctx context.Context, arg UpdateContributorParams) (Contributor, error) {
 	row := q.db.QueryRowContext(ctx, updateContributor,
 		arg.ID,
 		arg.Cstatus,
@@ -268,11 +268,11 @@ func (q *Queries) updateContributor(ctx context.Context, arg updateContributorPa
 	return i, err
 }
 
-const wipeContributorTable = `-- name: wipeContributorTable :exec
+const wipeContributorTable = `-- name: WipeContributorTable :exec
 DELETE FROM contributors
 `
 
-func (q *Queries) wipeContributorTable(ctx context.Context) error {
+func (q *Queries) WipeContributorTable(ctx context.Context) error {
 	_, err := q.db.ExecContext(ctx, wipeContributorTable)
 	return err
 }

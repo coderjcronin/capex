@@ -1,12 +1,12 @@
--- name: createEvent :one
+-- name: CreateEvent :one
 INSERT INTO events (id, eventName, eventDescription, eventDate, eventLocation)
 VALUES ($1, $2, $3, $4, $5)
 RETURNING *;
 
--- name: getEventByID :one
+-- name: GetEventByID :one
 SELECT * FROM events WHERE id = $1;
 
--- name: updateEvent :one
+-- name: UpdateEvent :one
 UPDATE events SET
     eventName = $2,
     eventDescription = $3,
@@ -15,44 +15,47 @@ UPDATE events SET
 WHERE id = $1
 RETURNING *;
 
--- name: deleteEvent :exec
+-- name: DeleteEvent :exec
 DELETE FROM events WHERE id = $1;
 
--- name: listEvents :many
+-- name: ListEvents :many
 SELECT * FROM events ORDER BY eventDate DESC;
 
--- name: addContributorToEventDemo :exec
+-- name: AddContributorToEventDemo :exec
 UPDATE events SET attendanceDemo = array_append(attendanceDemo, $2) WHERE id = $1;
 
--- name: removeContributorFromEventDemo :exec
+-- name: RemoveContributorFromEventDemo :exec
 UPDATE events SET attendanceDemo = array_remove(attendanceDemo, $2) WHERE id = $1;
 
--- name: addContributorToEventParty :exec
+-- name: AddContributorToEventParty :exec
 UPDATE events SET attendancePlay = array_append(attendancePlay, $2) WHERE id = $1;
 
--- name: removeContributorFromEventParty :exec
+-- name: RemoveContributorFromEventParty :exec
 UPDATE events SET attendancePlay = array_remove(attendancePlay, $2) WHERE id = $1;
 
--- name: addContributorToEventFull :exec
+-- name: AddContributorToEventFull :exec
 UPDATE events SET attendanceFull = array_append(attendanceFull, $2) WHERE id = $1;
 
--- name: removeContributorFromEventFull :exec
+-- name: RemoveContributorFromEventFull :exec
 UPDATE events SET attendanceFull = array_remove(attendanceFull, $2) WHERE id = $1;
 
--- name: addContributorToEventVolunteer :exec
+-- name: AddContributorToEventVolunteer :exec
 UPDATE events SET volunteer = array_append(volunteer, $2) WHERE id = $1;
 
--- name: removeContributorFromEventVolunteer :exec
+-- name: RemoveContributorFromEventVolunteer :exec
 UPDATE events SET volunteer = array_remove(volunteer, $2) WHERE id = $1;
 
--- name: addEducatorToEvent :exec
+-- name: AddEducatorToEvent :exec
 UPDATE events SET educators = array_append(educators, $2) WHERE id = $1;
 
--- name: removeEducatorFromEvent :exec
+-- name: RemoveEducatorFromEvent :exec
 UPDATE events SET educators = array_remove(educators, $2) WHERE id = $1;
 
--- name: addVendorToEvent :exec
+-- name: AddVendorToEvent :exec
 UPDATE events SET vendors = array_append(vendors, $2) WHERE id = $1;
 
--- name: removeVendorFromEvent :exec
+-- name: RemoveVendorFromEvent :exec
 UPDATE events SET vendors = array_remove(vendors, $2) WHERE id = $1;
+
+-- name: WipeEventTable :exec
+DELETE FROM events;

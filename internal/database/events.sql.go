@@ -13,97 +13,97 @@ import (
 	"github.com/lib/pq"
 )
 
-const addContributorToEventDemo = `-- name: addContributorToEventDemo :exec
+const addContributorToEventDemo = `-- name: AddContributorToEventDemo :exec
 UPDATE events SET attendanceDemo = array_append(attendanceDemo, $2) WHERE id = $1
 `
 
-type addContributorToEventDemoParams struct {
+type AddContributorToEventDemoParams struct {
 	ID          int32
 	ArrayAppend int32
 }
 
-func (q *Queries) addContributorToEventDemo(ctx context.Context, arg addContributorToEventDemoParams) error {
+func (q *Queries) AddContributorToEventDemo(ctx context.Context, arg AddContributorToEventDemoParams) error {
 	_, err := q.db.ExecContext(ctx, addContributorToEventDemo, arg.ID, arg.ArrayAppend)
 	return err
 }
 
-const addContributorToEventFull = `-- name: addContributorToEventFull :exec
+const addContributorToEventFull = `-- name: AddContributorToEventFull :exec
 UPDATE events SET attendanceFull = array_append(attendanceFull, $2) WHERE id = $1
 `
 
-type addContributorToEventFullParams struct {
+type AddContributorToEventFullParams struct {
 	ID          int32
 	ArrayAppend int32
 }
 
-func (q *Queries) addContributorToEventFull(ctx context.Context, arg addContributorToEventFullParams) error {
+func (q *Queries) AddContributorToEventFull(ctx context.Context, arg AddContributorToEventFullParams) error {
 	_, err := q.db.ExecContext(ctx, addContributorToEventFull, arg.ID, arg.ArrayAppend)
 	return err
 }
 
-const addContributorToEventParty = `-- name: addContributorToEventParty :exec
+const addContributorToEventParty = `-- name: AddContributorToEventParty :exec
 UPDATE events SET attendancePlay = array_append(attendancePlay, $2) WHERE id = $1
 `
 
-type addContributorToEventPartyParams struct {
+type AddContributorToEventPartyParams struct {
 	ID          int32
 	ArrayAppend int32
 }
 
-func (q *Queries) addContributorToEventParty(ctx context.Context, arg addContributorToEventPartyParams) error {
+func (q *Queries) AddContributorToEventParty(ctx context.Context, arg AddContributorToEventPartyParams) error {
 	_, err := q.db.ExecContext(ctx, addContributorToEventParty, arg.ID, arg.ArrayAppend)
 	return err
 }
 
-const addContributorToEventVolunteer = `-- name: addContributorToEventVolunteer :exec
+const addContributorToEventVolunteer = `-- name: AddContributorToEventVolunteer :exec
 UPDATE events SET volunteer = array_append(volunteer, $2) WHERE id = $1
 `
 
-type addContributorToEventVolunteerParams struct {
+type AddContributorToEventVolunteerParams struct {
 	ID          int32
 	ArrayAppend int32
 }
 
-func (q *Queries) addContributorToEventVolunteer(ctx context.Context, arg addContributorToEventVolunteerParams) error {
+func (q *Queries) AddContributorToEventVolunteer(ctx context.Context, arg AddContributorToEventVolunteerParams) error {
 	_, err := q.db.ExecContext(ctx, addContributorToEventVolunteer, arg.ID, arg.ArrayAppend)
 	return err
 }
 
-const addEducatorToEvent = `-- name: addEducatorToEvent :exec
+const addEducatorToEvent = `-- name: AddEducatorToEvent :exec
 UPDATE events SET educators = array_append(educators, $2) WHERE id = $1
 `
 
-type addEducatorToEventParams struct {
+type AddEducatorToEventParams struct {
 	ID          int32
 	ArrayAppend int32
 }
 
-func (q *Queries) addEducatorToEvent(ctx context.Context, arg addEducatorToEventParams) error {
+func (q *Queries) AddEducatorToEvent(ctx context.Context, arg AddEducatorToEventParams) error {
 	_, err := q.db.ExecContext(ctx, addEducatorToEvent, arg.ID, arg.ArrayAppend)
 	return err
 }
 
-const addVendorToEvent = `-- name: addVendorToEvent :exec
+const addVendorToEvent = `-- name: AddVendorToEvent :exec
 UPDATE events SET vendors = array_append(vendors, $2) WHERE id = $1
 `
 
-type addVendorToEventParams struct {
+type AddVendorToEventParams struct {
 	ID          int32
 	ArrayAppend int32
 }
 
-func (q *Queries) addVendorToEvent(ctx context.Context, arg addVendorToEventParams) error {
+func (q *Queries) AddVendorToEvent(ctx context.Context, arg AddVendorToEventParams) error {
 	_, err := q.db.ExecContext(ctx, addVendorToEvent, arg.ID, arg.ArrayAppend)
 	return err
 }
 
-const createEvent = `-- name: createEvent :one
+const createEvent = `-- name: CreateEvent :one
 INSERT INTO events (id, eventName, eventDescription, eventDate, eventLocation)
 VALUES ($1, $2, $3, $4, $5)
 RETURNING id, created_at, updated_at, eventname, eventdate, eventlocation, eventdescription, educators, vendors, attendancedemo, attendanceplay, attendancefull, volunteer, adminnote
 `
 
-type createEventParams struct {
+type CreateEventParams struct {
 	ID               int32
 	Eventname        string
 	Eventdescription sql.NullString
@@ -111,7 +111,7 @@ type createEventParams struct {
 	Eventlocation    string
 }
 
-func (q *Queries) createEvent(ctx context.Context, arg createEventParams) (Event, error) {
+func (q *Queries) CreateEvent(ctx context.Context, arg CreateEventParams) (Event, error) {
 	row := q.db.QueryRowContext(ctx, createEvent,
 		arg.ID,
 		arg.Eventname,
@@ -139,20 +139,20 @@ func (q *Queries) createEvent(ctx context.Context, arg createEventParams) (Event
 	return i, err
 }
 
-const deleteEvent = `-- name: deleteEvent :exec
+const deleteEvent = `-- name: DeleteEvent :exec
 DELETE FROM events WHERE id = $1
 `
 
-func (q *Queries) deleteEvent(ctx context.Context, id int32) error {
+func (q *Queries) DeleteEvent(ctx context.Context, id int32) error {
 	_, err := q.db.ExecContext(ctx, deleteEvent, id)
 	return err
 }
 
-const getEventByID = `-- name: getEventByID :one
+const getEventByID = `-- name: GetEventByID :one
 SELECT id, created_at, updated_at, eventname, eventdate, eventlocation, eventdescription, educators, vendors, attendancedemo, attendanceplay, attendancefull, volunteer, adminnote FROM events WHERE id = $1
 `
 
-func (q *Queries) getEventByID(ctx context.Context, id int32) (Event, error) {
+func (q *Queries) GetEventByID(ctx context.Context, id int32) (Event, error) {
 	row := q.db.QueryRowContext(ctx, getEventByID, id)
 	var i Event
 	err := row.Scan(
@@ -174,11 +174,11 @@ func (q *Queries) getEventByID(ctx context.Context, id int32) (Event, error) {
 	return i, err
 }
 
-const listEvents = `-- name: listEvents :many
+const listEvents = `-- name: ListEvents :many
 SELECT id, created_at, updated_at, eventname, eventdate, eventlocation, eventdescription, educators, vendors, attendancedemo, attendanceplay, attendancefull, volunteer, adminnote FROM events ORDER BY eventDate DESC
 `
 
-func (q *Queries) listEvents(ctx context.Context) ([]Event, error) {
+func (q *Queries) ListEvents(ctx context.Context) ([]Event, error) {
 	rows, err := q.db.QueryContext(ctx, listEvents)
 	if err != nil {
 		return nil, err
@@ -216,91 +216,91 @@ func (q *Queries) listEvents(ctx context.Context) ([]Event, error) {
 	return items, nil
 }
 
-const removeContributorFromEventDemo = `-- name: removeContributorFromEventDemo :exec
+const removeContributorFromEventDemo = `-- name: RemoveContributorFromEventDemo :exec
 UPDATE events SET attendanceDemo = array_remove(attendanceDemo, $2) WHERE id = $1
 `
 
-type removeContributorFromEventDemoParams struct {
+type RemoveContributorFromEventDemoParams struct {
 	ID          int32
 	ArrayRemove int32
 }
 
-func (q *Queries) removeContributorFromEventDemo(ctx context.Context, arg removeContributorFromEventDemoParams) error {
+func (q *Queries) RemoveContributorFromEventDemo(ctx context.Context, arg RemoveContributorFromEventDemoParams) error {
 	_, err := q.db.ExecContext(ctx, removeContributorFromEventDemo, arg.ID, arg.ArrayRemove)
 	return err
 }
 
-const removeContributorFromEventFull = `-- name: removeContributorFromEventFull :exec
+const removeContributorFromEventFull = `-- name: RemoveContributorFromEventFull :exec
 UPDATE events SET attendanceFull = array_remove(attendanceFull, $2) WHERE id = $1
 `
 
-type removeContributorFromEventFullParams struct {
+type RemoveContributorFromEventFullParams struct {
 	ID          int32
 	ArrayRemove int32
 }
 
-func (q *Queries) removeContributorFromEventFull(ctx context.Context, arg removeContributorFromEventFullParams) error {
+func (q *Queries) RemoveContributorFromEventFull(ctx context.Context, arg RemoveContributorFromEventFullParams) error {
 	_, err := q.db.ExecContext(ctx, removeContributorFromEventFull, arg.ID, arg.ArrayRemove)
 	return err
 }
 
-const removeContributorFromEventParty = `-- name: removeContributorFromEventParty :exec
+const removeContributorFromEventParty = `-- name: RemoveContributorFromEventParty :exec
 UPDATE events SET attendancePlay = array_remove(attendancePlay, $2) WHERE id = $1
 `
 
-type removeContributorFromEventPartyParams struct {
+type RemoveContributorFromEventPartyParams struct {
 	ID          int32
 	ArrayRemove int32
 }
 
-func (q *Queries) removeContributorFromEventParty(ctx context.Context, arg removeContributorFromEventPartyParams) error {
+func (q *Queries) RemoveContributorFromEventParty(ctx context.Context, arg RemoveContributorFromEventPartyParams) error {
 	_, err := q.db.ExecContext(ctx, removeContributorFromEventParty, arg.ID, arg.ArrayRemove)
 	return err
 }
 
-const removeContributorFromEventVolunteer = `-- name: removeContributorFromEventVolunteer :exec
+const removeContributorFromEventVolunteer = `-- name: RemoveContributorFromEventVolunteer :exec
 UPDATE events SET volunteer = array_remove(volunteer, $2) WHERE id = $1
 `
 
-type removeContributorFromEventVolunteerParams struct {
+type RemoveContributorFromEventVolunteerParams struct {
 	ID          int32
 	ArrayRemove int32
 }
 
-func (q *Queries) removeContributorFromEventVolunteer(ctx context.Context, arg removeContributorFromEventVolunteerParams) error {
+func (q *Queries) RemoveContributorFromEventVolunteer(ctx context.Context, arg RemoveContributorFromEventVolunteerParams) error {
 	_, err := q.db.ExecContext(ctx, removeContributorFromEventVolunteer, arg.ID, arg.ArrayRemove)
 	return err
 }
 
-const removeEducatorFromEvent = `-- name: removeEducatorFromEvent :exec
+const removeEducatorFromEvent = `-- name: RemoveEducatorFromEvent :exec
 UPDATE events SET educators = array_remove(educators, $2) WHERE id = $1
 `
 
-type removeEducatorFromEventParams struct {
+type RemoveEducatorFromEventParams struct {
 	ID          int32
 	ArrayRemove int32
 }
 
-func (q *Queries) removeEducatorFromEvent(ctx context.Context, arg removeEducatorFromEventParams) error {
+func (q *Queries) RemoveEducatorFromEvent(ctx context.Context, arg RemoveEducatorFromEventParams) error {
 	_, err := q.db.ExecContext(ctx, removeEducatorFromEvent, arg.ID, arg.ArrayRemove)
 	return err
 }
 
-const removeVendorFromEvent = `-- name: removeVendorFromEvent :exec
+const removeVendorFromEvent = `-- name: RemoveVendorFromEvent :exec
 UPDATE events SET vendors = array_remove(vendors, $2) WHERE id = $1
 `
 
-type removeVendorFromEventParams struct {
+type RemoveVendorFromEventParams struct {
 	ID          int32
 	ArrayRemove int32
 }
 
-func (q *Queries) removeVendorFromEvent(ctx context.Context, arg removeVendorFromEventParams) error {
+func (q *Queries) RemoveVendorFromEvent(ctx context.Context, arg RemoveVendorFromEventParams) error {
 	_, err := q.db.ExecContext(ctx, removeVendorFromEvent, arg.ID, arg.ArrayRemove)
 	return err
 }
 
-const updateEvent = `-- name: updateEvent :one
+const updateEvent = `-- name: UpdateEvent :one
 UPDATE events SET
     eventName = $2,
     eventDescription = $3,
@@ -310,7 +310,7 @@ WHERE id = $1
 RETURNING id, created_at, updated_at, eventname, eventdate, eventlocation, eventdescription, educators, vendors, attendancedemo, attendanceplay, attendancefull, volunteer, adminnote
 `
 
-type updateEventParams struct {
+type UpdateEventParams struct {
 	ID               int32
 	Eventname        string
 	Eventdescription sql.NullString
@@ -318,7 +318,7 @@ type updateEventParams struct {
 	Eventlocation    string
 }
 
-func (q *Queries) updateEvent(ctx context.Context, arg updateEventParams) (Event, error) {
+func (q *Queries) UpdateEvent(ctx context.Context, arg UpdateEventParams) (Event, error) {
 	row := q.db.QueryRowContext(ctx, updateEvent,
 		arg.ID,
 		arg.Eventname,
@@ -344,4 +344,13 @@ func (q *Queries) updateEvent(ctx context.Context, arg updateEventParams) (Event
 		&i.Adminnote,
 	)
 	return i, err
+}
+
+const wipeEventTable = `-- name: WipeEventTable :exec
+DELETE FROM events
+`
+
+func (q *Queries) WipeEventTable(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, wipeEventTable)
+	return err
 }

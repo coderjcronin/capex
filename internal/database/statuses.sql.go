@@ -10,20 +10,20 @@ import (
 	"database/sql"
 )
 
-const createStatus = `-- name: createStatus :one
+const createStatus = `-- name: CreateStatus :one
 INSERT INTO statuses (id, displayName, shortName, description)
 VALUES ($1, $2, $3, $4)
 RETURNING id, displayname, shortname, description
 `
 
-type createStatusParams struct {
+type CreateStatusParams struct {
 	ID          int32
 	Displayname string
 	Shortname   string
 	Description sql.NullString
 }
 
-func (q *Queries) createStatus(ctx context.Context, arg createStatusParams) (Status, error) {
+func (q *Queries) CreateStatus(ctx context.Context, arg CreateStatusParams) (Status, error) {
 	row := q.db.QueryRowContext(ctx, createStatus,
 		arg.ID,
 		arg.Displayname,
@@ -40,20 +40,20 @@ func (q *Queries) createStatus(ctx context.Context, arg createStatusParams) (Sta
 	return i, err
 }
 
-const deleteStatus = `-- name: deleteStatus :exec
+const deleteStatus = `-- name: DeleteStatus :exec
 DELETE FROM statuses WHERE id = $1
 `
 
-func (q *Queries) deleteStatus(ctx context.Context, id int32) error {
+func (q *Queries) DeleteStatus(ctx context.Context, id int32) error {
 	_, err := q.db.ExecContext(ctx, deleteStatus, id)
 	return err
 }
 
-const getStatusByID = `-- name: getStatusByID :one
+const getStatusByID = `-- name: GetStatusByID :one
 SELECT id, displayname, shortname, description FROM statuses WHERE id = $1
 `
 
-func (q *Queries) getStatusByID(ctx context.Context, id int32) (Status, error) {
+func (q *Queries) GetStatusByID(ctx context.Context, id int32) (Status, error) {
 	row := q.db.QueryRowContext(ctx, getStatusByID, id)
 	var i Status
 	err := row.Scan(
@@ -65,7 +65,103 @@ func (q *Queries) getStatusByID(ctx context.Context, id int32) (Status, error) {
 	return i, err
 }
 
-const updateStatus = `-- name: updateStatus :one
+const listStatuses = `-- name: ListStatuses :many
+SELECT id, displayname, shortname, description FROM statuses ORDER BY displayName ASC
+`
+
+func (q *Queries) ListStatuses(ctx context.Context) ([]Status, error) {
+	rows, err := q.db.QueryContext(ctx, listStatuses)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Status
+	for rows.Next() {
+		var i Status
+		if err := rows.Scan(
+			&i.ID,
+			&i.Displayname,
+			&i.Shortname,
+			&i.Description,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listStatusesByDisplayName = `-- name: ListStatusesByDisplayName :many
+SELECT id, displayname, shortname, description FROM statuses WHERE displayName ILIKE $1 ORDER BY displayName ASC
+`
+
+func (q *Queries) ListStatusesByDisplayName(ctx context.Context, displayname string) ([]Status, error) {
+	rows, err := q.db.QueryContext(ctx, listStatusesByDisplayName, displayname)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Status
+	for rows.Next() {
+		var i Status
+		if err := rows.Scan(
+			&i.ID,
+			&i.Displayname,
+			&i.Shortname,
+			&i.Description,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listStatusesByShortName = `-- name: ListStatusesByShortName :many
+SELECT id, displayname, shortname, description FROM statuses WHERE shortName = $1 ORDER BY displayName ASC
+`
+
+func (q *Queries) ListStatusesByShortName(ctx context.Context, shortname string) ([]Status, error) {
+	rows, err := q.db.QueryContext(ctx, listStatusesByShortName, shortname)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Status
+	for rows.Next() {
+		var i Status
+		if err := rows.Scan(
+			&i.ID,
+			&i.Displayname,
+			&i.Shortname,
+			&i.Description,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const updateStatus = `-- name: UpdateStatus :one
 UPDATE statuses SET
     displayName = $2,
     shortName = $3,
@@ -74,14 +170,14 @@ WHERE id = $1
 RETURNING id, displayname, shortname, description
 `
 
-type updateStatusParams struct {
+type UpdateStatusParams struct {
 	ID          int32
 	Displayname string
 	Shortname   string
 	Description sql.NullString
 }
 
-func (q *Queries) updateStatus(ctx context.Context, arg updateStatusParams) (Status, error) {
+func (q *Queries) UpdateStatus(ctx context.Context, arg UpdateStatusParams) (Status, error) {
 	row := q.db.QueryRowContext(ctx, updateStatus,
 		arg.ID,
 		arg.Displayname,
@@ -96,4 +192,13 @@ func (q *Queries) updateStatus(ctx context.Context, arg updateStatusParams) (Sta
 		&i.Description,
 	)
 	return i, err
+}
+
+const wipeStatusTable = `-- name: WipeStatusTable :exec
+DELETE FROM statuses
+`
+
+func (q *Queries) WipeStatusTable(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, wipeStatusTable)
+	return err
 }
