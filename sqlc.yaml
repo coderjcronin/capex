@@ -5,7 +5,7 @@ sql:
     engine: "postgresql"
     name: "capex"
     database:
-      uri: "postgres://postgres:${PG_PASSWORD}@192.168.1.5:5432/capex?sslmode=disable"
+      uri: "postgres://capex:fr33Data@192.168.1.5:5432/capex?sslmode=disable"
     gen:
       go:
         out: "./internal/database"

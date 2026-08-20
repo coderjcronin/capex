@@ -1,44 +1,62 @@
 package main
 
 import (
+	"database/sql"
 	"log"
+	"net/http"
 	"os"
 
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
 	"github.com/joho/godotenv"
 
 	"github.com/coderjcronin/capex/internal/database"
+
+	_ "github.com/lib/pq"
 )
 
 type apiConfig struct {
-	db       database.Client
-	platform string
+	db *database.Queries
 }
 
 func main() {
 
-	godotenv.Load(".env")
+	if err := godotenv.Load(".env"); err != nil {
+		log.Fatal("Error loading .env file")
+	}
 
 	pathToDB := os.Getenv("DB_PATH")
 	platform := os.Getenv("PLATFORM")
+	if platform == "dev" {
+		log.Println("Running in development mode")
+	} else if platform == "prod" {
+		log.Println("Running in production mode")
+	}
 
 	if pathToDB == "" {
 		log.Fatal("DB_PATH environment variable is not set")
 	}
 
-	db, err := database.NewClient(pathToDB)
+	apicfg := apiConfig{}
+
+	db, err := sql.Open("postgres", pathToDB)
 	if err != nil {
 		log.Fatal("Failed to connect to database:", err)
 	}
+
+	dbQueries := database.New(db)
+	apicfg.db = dbQueries
+	log.Println("Database connected.")
 
 	if platform == "" {
 		log.Fatal("PLATFORM environment variable is not set")
 	}
 
-	config := apiConfig{
-		db:       db,
-		platform: platform,
-	}
+	r := chi.NewRouter()
+	r.Use(middleware.Logger)
+	r.Get("/", func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte("CAPEX API is running"))
+	})
+	http.ListenAndServe(":8080", r)
 
-	//println("DB_PATH:", config.db)
-	println("PLATFORM:", config.platform)
 }
