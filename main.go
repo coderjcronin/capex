@@ -2,12 +2,15 @@ package main
 
 import (
 	"database/sql"
+	"embed"
+	"io"
 	"log"
 	"net/http"
 	"os"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/go-chi/cors"
 	"github.com/joho/godotenv"
 
 	"github.com/coderjcronin/capex/internal/database"
@@ -18,6 +21,9 @@ import (
 type apiConfig struct {
 	db *database.Queries
 }
+
+//go:embed static_html/*
+var staticFiles embed.FS
 
 func main() {
 
@@ -54,9 +60,29 @@ func main() {
 
 	r := chi.NewRouter()
 	r.Use(middleware.Logger)
+
+	r.Use(cors.Handler(cors.Options{
+		AllowedOrigins:   []string{"*"},
+		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowedHeaders:   []string{"*"},
+		ExposedHeaders:   []string{"Link"},
+		AllowCredentials: false,
+		MaxAge:           300,
+	}))
+
 	r.Get("/", func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte("CAPEX API is running"))
+		f, err := staticFiles.Open("static_html/index.html")
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		defer f.Close()
+		if _, err := io.Copy(w, f); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
 	})
+
 	r.Get("/reset", func(w http.ResponseWriter, r *http.Request) {
 		if platform != "dev" {
 			w.WriteHeader(http.StatusForbidden)
