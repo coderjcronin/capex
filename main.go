@@ -83,6 +83,12 @@ func main() {
 		}
 	})
 
+	r.Route("/api", func(r chi.Router) {
+		r.Get("/contributors/active", apicfg.handlerListActiveContributors)
+		r.Post("/events/{eventID}/checkin/{contributorID}", apicfg.handlerCheckInContributor)
+		r.Get("/events/{eventID}/stats", apicfg.handlerGetEventStats)
+	})
+
 	r.Get("/reset", func(w http.ResponseWriter, r *http.Request) {
 		if platform != "dev" {
 			w.WriteHeader(http.StatusForbidden)

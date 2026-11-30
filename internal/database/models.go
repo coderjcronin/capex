@@ -21,6 +21,8 @@ type Banlist struct {
 	Reason        string
 	ExpiresAt     sql.NullTime
 	AdminNote     sql.NullString
+	Email         sql.NullString
+	Fetname       sql.NullString
 }
 
 type Contributor struct {
@@ -36,8 +38,10 @@ type Contributor struct {
 	Phone         sql.NullString
 	Joindate      sql.NullTime
 	Idverified    sql.NullBool
-	Ndasigned     sql.NullTime
 	Adminnote     sql.NullString
+	NdaSignedYear int32
+	DuesPaidYear  int32
+	FetlifeUrl    sql.NullString
 }
 
 type Event struct {
@@ -50,11 +54,21 @@ type Event struct {
 	Eventdescription sql.NullString
 	Educators        []int32
 	Vendors          []int32
-	Attendancedemo   []int32
-	Attendanceplay   []int32
-	Attendancefull   []int32
-	Volunteer        []int32
 	Adminnote        sql.NullString
+}
+
+type EventTicket struct {
+	ID              int32
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	EventID         int32
+	ContributorID   int32
+	TicketTier      string
+	PrePurchased    bool
+	SquareOrderID   sql.NullString
+	AmountPaidCents int32
+	CheckedInAt     sql.NullTime
+	Notes           sql.NullString
 }
 
 type Status struct {

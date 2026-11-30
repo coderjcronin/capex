@@ -1,31 +1,19 @@
 -- name: CreateContributor :one
-INSERT INTO contributors (id, cStatus, created_at, updated_at, name, email, fetname, scenename, streetAddress, phone, joinDate, idVerified, ndaSigned, adminNote)
+INSERT INTO contributors (
+    cStatus, created_at, updated_at, name, email, fetname, fetlife_url, 
+    scenename, streetAddress, phone, joinDate, idVerified, 
+    dues_paid_year, nda_signed_year, adminNote
+)
 VALUES (
-    $1,
-    $2,
-    NOW(),
-    NOW(),
-    $3,
-    $4,
-    $5,
-    $6,
-    $7,
-    $8,
-    $9,
-    $10,
-    $11,
-    $12
+    $1, NOW(), NOW(), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13
 )
 RETURNING *;
 
 -- name: GetContributorByID :one
 SELECT * FROM contributors WHERE id = $1;
 
--- name: GetContributorByName :one
-SELECT * FROM contributors WHERE name = $1;
-
 -- name: GetContributorByEmail :one
-SELECT * FROM contributors WHERE email = $1;
+SELECT * FROM contributors WHERE LOWER(email) = LOWER($1);
 
 -- name: UpdateContributor :one
 UPDATE contributors SET 
@@ -34,18 +22,33 @@ UPDATE contributors SET
     name = $3,
     email = $4,
     fetname = $5,
-    scenename = $6,
-    streetAddress = $7,
-    phone = $8,
-    joinDate = $9,
-    idVerified = $10,
-    ndaSigned = $11,
-    adminNote = $12
+    fetlife_url = $6,
+    scenename = $7,
+    streetAddress = $8,
+    phone = $9,
+    joinDate = $10,
+    idVerified = $11,
+    dues_paid_year = $12,
+    nda_signed_year = $13,
+    adminNote = $14
 WHERE id = $1
 RETURNING *;
 
+-- name: ListActiveContributors :many
+SELECT c.*
+FROM contributors c
+LEFT JOIN banlist b ON (
+    b.contributor_id = c.id
+    OR (b.email IS NOT NULL AND LOWER(b.email) = LOWER(c.email))
+    OR (b.fetname IS NOT NULL AND LOWER(b.fetname) = LOWER(c.fetname))
+) AND (b.expires_at IS NULL OR b.expires_at > NOW())
+WHERE c.dues_paid_year >= EXTRACT(YEAR FROM CURRENT_DATE)::INT
+  AND c.nda_signed_year >= EXTRACT(YEAR FROM CURRENT_DATE)::INT
+  AND b.id IS NULL
+ORDER BY c.id ASC;
+
+-- name: ListAllContributors :many
+SELECT * FROM contributors ORDER BY id ASC;
+
 -- name: WipeContributorTable :exec
 DELETE FROM contributors;
-
--- name: ListContributorTable :many
-SELECT id, name, fetname, scenename,email FROM contributors;

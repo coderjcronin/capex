@@ -24,7 +24,7 @@ VALUES (
     $6,
     $7
 )
-RETURNING id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note
+RETURNING id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note, email, fetname
 `
 
 type CreateBanlistEntryParams struct {
@@ -58,6 +58,8 @@ func (q *Queries) CreateBanlistEntry(ctx context.Context, arg CreateBanlistEntry
 		&i.Reason,
 		&i.ExpiresAt,
 		&i.AdminNote,
+		&i.Email,
+		&i.Fetname,
 	)
 	return i, err
 }
@@ -72,7 +74,7 @@ func (q *Queries) DeleteBanlistEntry(ctx context.Context, id int32) error {
 }
 
 const getBanlistEntryByID = `-- name: GetBanlistEntryByID :one
-SELECT id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note FROM banlist WHERE id = $1
+SELECT id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note, email, fetname FROM banlist WHERE id = $1
 `
 
 func (q *Queries) GetBanlistEntryByID(ctx context.Context, id int32) (Banlist, error) {
@@ -88,12 +90,14 @@ func (q *Queries) GetBanlistEntryByID(ctx context.Context, id int32) (Banlist, e
 		&i.Reason,
 		&i.ExpiresAt,
 		&i.AdminNote,
+		&i.Email,
+		&i.Fetname,
 	)
 	return i, err
 }
 
 const listActiveBanlistEntries = `-- name: ListActiveBanlistEntries :many
-SELECT id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note FROM banlist WHERE expires_at IS NULL OR expires_at > NOW() ORDER BY effective_at DESC
+SELECT id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note, email, fetname FROM banlist WHERE expires_at IS NULL OR expires_at > NOW() ORDER BY effective_at DESC
 `
 
 func (q *Queries) ListActiveBanlistEntries(ctx context.Context) ([]Banlist, error) {
@@ -115,6 +119,8 @@ func (q *Queries) ListActiveBanlistEntries(ctx context.Context) ([]Banlist, erro
 			&i.Reason,
 			&i.ExpiresAt,
 			&i.AdminNote,
+			&i.Email,
+			&i.Fetname,
 		); err != nil {
 			return nil, err
 		}
@@ -130,7 +136,7 @@ func (q *Queries) ListActiveBanlistEntries(ctx context.Context) ([]Banlist, erro
 }
 
 const listActiveBanlistEntriesByContributorID = `-- name: ListActiveBanlistEntriesByContributorID :many
-SELECT id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note FROM banlist WHERE contributor_id = $1 AND (expires_at IS NULL OR expires_at > NOW()) ORDER BY effective_at DESC
+SELECT id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note, email, fetname FROM banlist WHERE contributor_id = $1 AND (expires_at IS NULL OR expires_at > NOW()) ORDER BY effective_at DESC
 `
 
 func (q *Queries) ListActiveBanlistEntriesByContributorID(ctx context.Context, contributorID sql.NullInt32) ([]Banlist, error) {
@@ -152,6 +158,8 @@ func (q *Queries) ListActiveBanlistEntriesByContributorID(ctx context.Context, c
 			&i.Reason,
 			&i.ExpiresAt,
 			&i.AdminNote,
+			&i.Email,
+			&i.Fetname,
 		); err != nil {
 			return nil, err
 		}
@@ -167,7 +175,7 @@ func (q *Queries) ListActiveBanlistEntriesByContributorID(ctx context.Context, c
 }
 
 const listActiveBanlistEntriesByName = `-- name: ListActiveBanlistEntriesByName :many
-SELECT id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note FROM banlist WHERE name ILIKE $1 AND (expires_at IS NULL OR expires_at > NOW()) ORDER BY effective_at DESC
+SELECT id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note, email, fetname FROM banlist WHERE name ILIKE $1 AND (expires_at IS NULL OR expires_at > NOW()) ORDER BY effective_at DESC
 `
 
 func (q *Queries) ListActiveBanlistEntriesByName(ctx context.Context, name string) ([]Banlist, error) {
@@ -189,6 +197,8 @@ func (q *Queries) ListActiveBanlistEntriesByName(ctx context.Context, name strin
 			&i.Reason,
 			&i.ExpiresAt,
 			&i.AdminNote,
+			&i.Email,
+			&i.Fetname,
 		); err != nil {
 			return nil, err
 		}
@@ -204,7 +214,7 @@ func (q *Queries) ListActiveBanlistEntriesByName(ctx context.Context, name strin
 }
 
 const listBanlistEntries = `-- name: ListBanlistEntries :many
-SELECT id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note FROM banlist ORDER BY effective_at DESC
+SELECT id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note, email, fetname FROM banlist ORDER BY effective_at DESC
 `
 
 func (q *Queries) ListBanlistEntries(ctx context.Context) ([]Banlist, error) {
@@ -226,6 +236,8 @@ func (q *Queries) ListBanlistEntries(ctx context.Context) ([]Banlist, error) {
 			&i.Reason,
 			&i.ExpiresAt,
 			&i.AdminNote,
+			&i.Email,
+			&i.Fetname,
 		); err != nil {
 			return nil, err
 		}
@@ -241,7 +253,7 @@ func (q *Queries) ListBanlistEntries(ctx context.Context) ([]Banlist, error) {
 }
 
 const listBanlistEntriesByContributorID = `-- name: ListBanlistEntriesByContributorID :many
-SELECT id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note FROM banlist WHERE contributor_id = $1 ORDER BY effective_at DESC
+SELECT id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note, email, fetname FROM banlist WHERE contributor_id = $1 ORDER BY effective_at DESC
 `
 
 func (q *Queries) ListBanlistEntriesByContributorID(ctx context.Context, contributorID sql.NullInt32) ([]Banlist, error) {
@@ -263,6 +275,8 @@ func (q *Queries) ListBanlistEntriesByContributorID(ctx context.Context, contrib
 			&i.Reason,
 			&i.ExpiresAt,
 			&i.AdminNote,
+			&i.Email,
+			&i.Fetname,
 		); err != nil {
 			return nil, err
 		}
@@ -278,7 +292,7 @@ func (q *Queries) ListBanlistEntriesByContributorID(ctx context.Context, contrib
 }
 
 const listBanlistEntriesByName = `-- name: ListBanlistEntriesByName :many
-SELECT id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note FROM banlist WHERE name ILIKE $1 ORDER BY effective_at DESC
+SELECT id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note, email, fetname FROM banlist WHERE name ILIKE $1 ORDER BY effective_at DESC
 `
 
 func (q *Queries) ListBanlistEntriesByName(ctx context.Context, name string) ([]Banlist, error) {
@@ -300,6 +314,8 @@ func (q *Queries) ListBanlistEntriesByName(ctx context.Context, name string) ([]
 			&i.Reason,
 			&i.ExpiresAt,
 			&i.AdminNote,
+			&i.Email,
+			&i.Fetname,
 		); err != nil {
 			return nil, err
 		}
@@ -315,7 +331,7 @@ func (q *Queries) ListBanlistEntriesByName(ctx context.Context, name string) ([]
 }
 
 const listExpiredBanlistEntries = `-- name: ListExpiredBanlistEntries :many
-SELECT id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note FROM banlist WHERE expires_at IS NOT NULL AND expires_at <= NOW() ORDER BY effective_at DESC
+SELECT id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note, email, fetname FROM banlist WHERE expires_at IS NOT NULL AND expires_at <= NOW() ORDER BY effective_at DESC
 `
 
 func (q *Queries) ListExpiredBanlistEntries(ctx context.Context) ([]Banlist, error) {
@@ -337,6 +353,8 @@ func (q *Queries) ListExpiredBanlistEntries(ctx context.Context) ([]Banlist, err
 			&i.Reason,
 			&i.ExpiresAt,
 			&i.AdminNote,
+			&i.Email,
+			&i.Fetname,
 		); err != nil {
 			return nil, err
 		}
@@ -352,7 +370,7 @@ func (q *Queries) ListExpiredBanlistEntries(ctx context.Context) ([]Banlist, err
 }
 
 const listExpiredBanlistEntriesByContributorID = `-- name: ListExpiredBanlistEntriesByContributorID :many
-SELECT id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note FROM banlist WHERE contributor_id = $1 AND expires_at IS NOT NULL AND expires_at <= NOW() ORDER BY effective_at DESC
+SELECT id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note, email, fetname FROM banlist WHERE contributor_id = $1 AND expires_at IS NOT NULL AND expires_at <= NOW() ORDER BY effective_at DESC
 `
 
 func (q *Queries) ListExpiredBanlistEntriesByContributorID(ctx context.Context, contributorID sql.NullInt32) ([]Banlist, error) {
@@ -374,6 +392,8 @@ func (q *Queries) ListExpiredBanlistEntriesByContributorID(ctx context.Context, 
 			&i.Reason,
 			&i.ExpiresAt,
 			&i.AdminNote,
+			&i.Email,
+			&i.Fetname,
 		); err != nil {
 			return nil, err
 		}
@@ -389,7 +409,7 @@ func (q *Queries) ListExpiredBanlistEntriesByContributorID(ctx context.Context, 
 }
 
 const listExpiredBanlistEntriesByName = `-- name: ListExpiredBanlistEntriesByName :many
-SELECT id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note FROM banlist WHERE name ILIKE $1 AND expires_at IS NOT NULL AND expires_at <= NOW() ORDER BY effective_at DESC
+SELECT id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note, email, fetname FROM banlist WHERE name ILIKE $1 AND expires_at IS NOT NULL AND expires_at <= NOW() ORDER BY effective_at DESC
 `
 
 func (q *Queries) ListExpiredBanlistEntriesByName(ctx context.Context, name string) ([]Banlist, error) {
@@ -411,6 +431,8 @@ func (q *Queries) ListExpiredBanlistEntriesByName(ctx context.Context, name stri
 			&i.Reason,
 			&i.ExpiresAt,
 			&i.AdminNote,
+			&i.Email,
+			&i.Fetname,
 		); err != nil {
 			return nil, err
 		}
@@ -444,7 +466,7 @@ UPDATE banlist SET
     expires_at = $6,
     admin_note = $7
 WHERE id = $1
-RETURNING id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note
+RETURNING id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note, email, fetname
 `
 
 type updateBanlistEntryParams struct {
@@ -478,6 +500,8 @@ func (q *Queries) updateBanlistEntry(ctx context.Context, arg updateBanlistEntry
 		&i.Reason,
 		&i.ExpiresAt,
 		&i.AdminNote,
+		&i.Email,
+		&i.Fetname,
 	)
 	return i, err
 }

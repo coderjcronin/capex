@@ -11,54 +11,47 @@ import (
 )
 
 const createContributor = `-- name: CreateContributor :one
-INSERT INTO contributors (id, cStatus, created_at, updated_at, name, email, fetname, scenename, streetAddress, phone, joinDate, idVerified, ndaSigned, adminNote)
-VALUES (
-    $1,
-    $2,
-    NOW(),
-    NOW(),
-    $3,
-    $4,
-    $5,
-    $6,
-    $7,
-    $8,
-    $9,
-    $10,
-    $11,
-    $12
+INSERT INTO contributors (
+    cStatus, created_at, updated_at, name, email, fetname, fetlife_url, 
+    scenename, streetAddress, phone, joinDate, idVerified, 
+    dues_paid_year, nda_signed_year, adminNote
 )
-RETURNING id, cstatus, created_at, updated_at, name, email, fetname, scenename, streetaddress, phone, joindate, idverified, ndasigned, adminnote
+VALUES (
+    $1, NOW(), NOW(), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13
+)
+RETURNING id, cstatus, created_at, updated_at, name, email, fetname, scenename, streetaddress, phone, joindate, idverified, adminnote, nda_signed_year, dues_paid_year, fetlife_url
 `
 
 type CreateContributorParams struct {
-	ID            int32
 	Cstatus       int32
 	Name          string
 	Email         string
 	Fetname       sql.NullString
+	FetlifeUrl    sql.NullString
 	Scenename     sql.NullString
 	Streetaddress sql.NullString
 	Phone         sql.NullString
 	Joindate      sql.NullTime
 	Idverified    sql.NullBool
-	Ndasigned     sql.NullTime
+	DuesPaidYear  int32
+	NdaSignedYear int32
 	Adminnote     sql.NullString
 }
 
 func (q *Queries) CreateContributor(ctx context.Context, arg CreateContributorParams) (Contributor, error) {
 	row := q.db.QueryRowContext(ctx, createContributor,
-		arg.ID,
 		arg.Cstatus,
 		arg.Name,
 		arg.Email,
 		arg.Fetname,
+		arg.FetlifeUrl,
 		arg.Scenename,
 		arg.Streetaddress,
 		arg.Phone,
 		arg.Joindate,
 		arg.Idverified,
-		arg.Ndasigned,
+		arg.DuesPaidYear,
+		arg.NdaSignedYear,
 		arg.Adminnote,
 	)
 	var i Contributor
@@ -75,18 +68,20 @@ func (q *Queries) CreateContributor(ctx context.Context, arg CreateContributorPa
 		&i.Phone,
 		&i.Joindate,
 		&i.Idverified,
-		&i.Ndasigned,
 		&i.Adminnote,
+		&i.NdaSignedYear,
+		&i.DuesPaidYear,
+		&i.FetlifeUrl,
 	)
 	return i, err
 }
 
 const getContributorByEmail = `-- name: GetContributorByEmail :one
-SELECT id, cstatus, created_at, updated_at, name, email, fetname, scenename, streetaddress, phone, joindate, idverified, ndasigned, adminnote FROM contributors WHERE email = $1
+SELECT id, cstatus, created_at, updated_at, name, email, fetname, scenename, streetaddress, phone, joindate, idverified, adminnote, nda_signed_year, dues_paid_year, fetlife_url FROM contributors WHERE LOWER(email) = LOWER($1)
 `
 
-func (q *Queries) GetContributorByEmail(ctx context.Context, email string) (Contributor, error) {
-	row := q.db.QueryRowContext(ctx, getContributorByEmail, email)
+func (q *Queries) GetContributorByEmail(ctx context.Context, lower string) (Contributor, error) {
+	row := q.db.QueryRowContext(ctx, getContributorByEmail, lower)
 	var i Contributor
 	err := row.Scan(
 		&i.ID,
@@ -101,14 +96,16 @@ func (q *Queries) GetContributorByEmail(ctx context.Context, email string) (Cont
 		&i.Phone,
 		&i.Joindate,
 		&i.Idverified,
-		&i.Ndasigned,
 		&i.Adminnote,
+		&i.NdaSignedYear,
+		&i.DuesPaidYear,
+		&i.FetlifeUrl,
 	)
 	return i, err
 }
 
 const getContributorByID = `-- name: GetContributorByID :one
-SELECT id, cstatus, created_at, updated_at, name, email, fetname, scenename, streetaddress, phone, joindate, idverified, ndasigned, adminnote FROM contributors WHERE id = $1
+SELECT id, cstatus, created_at, updated_at, name, email, fetname, scenename, streetaddress, phone, joindate, idverified, adminnote, nda_signed_year, dues_paid_year, fetlife_url FROM contributors WHERE id = $1
 `
 
 func (q *Queries) GetContributorByID(ctx context.Context, id int32) (Contributor, error) {
@@ -127,65 +124,98 @@ func (q *Queries) GetContributorByID(ctx context.Context, id int32) (Contributor
 		&i.Phone,
 		&i.Joindate,
 		&i.Idverified,
-		&i.Ndasigned,
 		&i.Adminnote,
+		&i.NdaSignedYear,
+		&i.DuesPaidYear,
+		&i.FetlifeUrl,
 	)
 	return i, err
 }
 
-const getContributorByName = `-- name: GetContributorByName :one
-SELECT id, cstatus, created_at, updated_at, name, email, fetname, scenename, streetaddress, phone, joindate, idverified, ndasigned, adminnote FROM contributors WHERE name = $1
+const listActiveContributors = `-- name: ListActiveContributors :many
+SELECT c.id, c.cstatus, c.created_at, c.updated_at, c.name, c.email, c.fetname, c.scenename, c.streetaddress, c.phone, c.joindate, c.idverified, c.adminnote, c.nda_signed_year, c.dues_paid_year, c.fetlife_url
+FROM contributors c
+LEFT JOIN banlist b ON (
+    b.contributor_id = c.id
+    OR (b.email IS NOT NULL AND LOWER(b.email) = LOWER(c.email))
+    OR (b.fetname IS NOT NULL AND LOWER(b.fetname) = LOWER(c.fetname))
+) AND (b.expires_at IS NULL OR b.expires_at > NOW())
+WHERE c.dues_paid_year >= EXTRACT(YEAR FROM CURRENT_DATE)::INT
+  AND c.nda_signed_year >= EXTRACT(YEAR FROM CURRENT_DATE)::INT
+  AND b.id IS NULL
+ORDER BY c.id ASC
 `
 
-func (q *Queries) GetContributorByName(ctx context.Context, name string) (Contributor, error) {
-	row := q.db.QueryRowContext(ctx, getContributorByName, name)
-	var i Contributor
-	err := row.Scan(
-		&i.ID,
-		&i.Cstatus,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.Name,
-		&i.Email,
-		&i.Fetname,
-		&i.Scenename,
-		&i.Streetaddress,
-		&i.Phone,
-		&i.Joindate,
-		&i.Idverified,
-		&i.Ndasigned,
-		&i.Adminnote,
-	)
-	return i, err
-}
-
-const listContributorTable = `-- name: ListContributorTable :many
-SELECT id, name, fetname, scenename,email FROM contributors
-`
-
-type ListContributorTableRow struct {
-	ID        int32
-	Name      string
-	Fetname   sql.NullString
-	Scenename sql.NullString
-	Email     string
-}
-
-func (q *Queries) ListContributorTable(ctx context.Context) ([]ListContributorTableRow, error) {
-	rows, err := q.db.QueryContext(ctx, listContributorTable)
+func (q *Queries) ListActiveContributors(ctx context.Context) ([]Contributor, error) {
+	rows, err := q.db.QueryContext(ctx, listActiveContributors)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListContributorTableRow
+	var items []Contributor
 	for rows.Next() {
-		var i ListContributorTableRow
+		var i Contributor
 		if err := rows.Scan(
 			&i.ID,
+			&i.Cstatus,
+			&i.CreatedAt,
+			&i.UpdatedAt,
 			&i.Name,
+			&i.Email,
 			&i.Fetname,
 			&i.Scenename,
+			&i.Streetaddress,
+			&i.Phone,
+			&i.Joindate,
+			&i.Idverified,
+			&i.Adminnote,
+			&i.NdaSignedYear,
+			&i.DuesPaidYear,
+			&i.FetlifeUrl,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAllContributors = `-- name: ListAllContributors :many
+SELECT id, cstatus, created_at, updated_at, name, email, fetname, scenename, streetaddress, phone, joindate, idverified, adminnote, nda_signed_year, dues_paid_year, fetlife_url FROM contributors ORDER BY id ASC
+`
+
+func (q *Queries) ListAllContributors(ctx context.Context) ([]Contributor, error) {
+	rows, err := q.db.QueryContext(ctx, listAllContributors)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Contributor
+	for rows.Next() {
+		var i Contributor
+		if err := rows.Scan(
+			&i.ID,
+			&i.Cstatus,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Name,
 			&i.Email,
+			&i.Fetname,
+			&i.Scenename,
+			&i.Streetaddress,
+			&i.Phone,
+			&i.Joindate,
+			&i.Idverified,
+			&i.Adminnote,
+			&i.NdaSignedYear,
+			&i.DuesPaidYear,
+			&i.FetlifeUrl,
 		); err != nil {
 			return nil, err
 		}
@@ -207,15 +237,17 @@ UPDATE contributors SET
     name = $3,
     email = $4,
     fetname = $5,
-    scenename = $6,
-    streetAddress = $7,
-    phone = $8,
-    joinDate = $9,
-    idVerified = $10,
-    ndaSigned = $11,
-    adminNote = $12
+    fetlife_url = $6,
+    scenename = $7,
+    streetAddress = $8,
+    phone = $9,
+    joinDate = $10,
+    idVerified = $11,
+    dues_paid_year = $12,
+    nda_signed_year = $13,
+    adminNote = $14
 WHERE id = $1
-RETURNING id, cstatus, created_at, updated_at, name, email, fetname, scenename, streetaddress, phone, joindate, idverified, ndasigned, adminnote
+RETURNING id, cstatus, created_at, updated_at, name, email, fetname, scenename, streetaddress, phone, joindate, idverified, adminnote, nda_signed_year, dues_paid_year, fetlife_url
 `
 
 type UpdateContributorParams struct {
@@ -224,12 +256,14 @@ type UpdateContributorParams struct {
 	Name          string
 	Email         string
 	Fetname       sql.NullString
+	FetlifeUrl    sql.NullString
 	Scenename     sql.NullString
 	Streetaddress sql.NullString
 	Phone         sql.NullString
 	Joindate      sql.NullTime
 	Idverified    sql.NullBool
-	Ndasigned     sql.NullTime
+	DuesPaidYear  int32
+	NdaSignedYear int32
 	Adminnote     sql.NullString
 }
 
@@ -240,12 +274,14 @@ func (q *Queries) UpdateContributor(ctx context.Context, arg UpdateContributorPa
 		arg.Name,
 		arg.Email,
 		arg.Fetname,
+		arg.FetlifeUrl,
 		arg.Scenename,
 		arg.Streetaddress,
 		arg.Phone,
 		arg.Joindate,
 		arg.Idverified,
-		arg.Ndasigned,
+		arg.DuesPaidYear,
+		arg.NdaSignedYear,
 		arg.Adminnote,
 	)
 	var i Contributor
@@ -262,8 +298,10 @@ func (q *Queries) UpdateContributor(ctx context.Context, arg UpdateContributorPa
 		&i.Phone,
 		&i.Joindate,
 		&i.Idverified,
-		&i.Ndasigned,
 		&i.Adminnote,
+		&i.NdaSignedYear,
+		&i.DuesPaidYear,
+		&i.FetlifeUrl,
 	)
 	return i, err
 }
