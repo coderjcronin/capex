@@ -17,6 +17,13 @@ UPDATE events SET
 WHERE id = $1
 RETURNING *;
 
+-- name: GetUpcomingEventByDate :one
+SELECT * FROM events
+WHERE eventDate >= DATE_TRUNC('day', $1::TIMESTAMP)
+ORDER BY eventDate ASC
+LIMIT 1;
+
+
 -- name: DeleteEvent :exec
 DELETE FROM events WHERE id = $1;
 

@@ -17,6 +17,15 @@ UPDATE banlist SET
 WHERE id = $1
 RETURNING *;
 
+-- name: CheckIfBanned :one
+SELECT EXISTS (
+    SELECT 1 FROM banlist
+    WHERE (expires_at IS NULL OR expires_at > NOW())
+      AND (
+          (email IS NOT NULL AND LOWER(email) = LOWER($1))
+          OR LOWER(name) = LOWER($2)
+      )
+) AS is_banned;
 
 -- name: GetBanlistEntryByID :one
 SELECT * FROM banlist WHERE id = $1;
