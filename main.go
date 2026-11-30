@@ -19,7 +19,10 @@ import (
 )
 
 type apiConfig struct {
-	db *database.Queries
+	db        *database.Queries
+	jwtSecret string
+	wpAPIKey  string
+	platform  string
 }
 
 //go:embed static_html/*
@@ -46,14 +49,26 @@ func main() {
 		log.Fatal("DB_PATH environment variable is not set")
 	}
 
-	apicfg := apiConfig{}
-
 	db, err := sql.Open("postgres", pathToDB)
 	if err != nil {
 		log.Fatal("Failed to connect to database:", err)
 	}
 
 	dbQueries := database.New(db)
+
+	jwtSecret := os.Getenv("JWT_SECRET")
+	if jwtSecret == "" {
+		log.Fatal("JWT_SECRET environment variable is not set")
+	}
+	wpAPIKey := os.Getenv("WP_API_KEY")
+
+	apicfg := apiConfig{
+		db:        dbQueries,
+		jwtSecret: jwtSecret,
+		wpAPIKey:  wpAPIKey,
+		platform:  platform,
+	}
+
 	apicfg.db = dbQueries
 	log.Println("Database connected.")
 
@@ -87,35 +102,55 @@ func main() {
 	})
 
 	r.Route("/api", func(r chi.Router) {
-		// Contributors
-		r.Post("/contributors", apicfg.handlerCreateContributor)
-		r.Get("/contributors", apicfg.handlerListAllContributors)
-		r.Get("/contributors/active", apicfg.handlerListActiveContributors)
-		r.Get("/contributors/{id}", apicfg.handlerGetContributor)
-		r.Put("/contributors/{id}", apicfg.handlerUpdateContributor)
-		r.Delete("/contributors/{id}", apicfg.handlerDeleteContributor)
+		// Public Auth Routes
+		r.Post("/login", apicfg.handlerLogin)
 
-		// Events & Tickets
-		r.Post("/events", apicfg.handlerCreateEvent)
-		r.Get("/events", apicfg.handlerListEvents)
-		r.Get("/events/{eventID}", apicfg.handlerGetEvent)
-		r.Put("/events/{eventID}", apicfg.handlerUpdateEvent)
-		r.Delete("/events/{eventID}", apicfg.handlerDeleteEvent)
+		// Bootstrap: allow open user creation only in dev mode; require admin JWT in prod
+		if platform == "dev" {
+			r.Post("/users", apicfg.handlerCreateUser)
+		} else {
+			r.With(apicfg.middlewareRequireAuth).Post("/users", apicfg.handlerCreateUser)
+		}
 
-		r.Post("/events/{eventID}/tickets", apicfg.handlerUpsertEventTicket)
-		r.Get("/events/{eventID}/roster", apicfg.handlerListEventRoster)
-		r.Post("/events/{eventID}/checkin/{contributorID}", apicfg.handlerCheckInContributor)
-		r.Get("/events/{eventID}/stats", apicfg.handlerGetEventStats)
+		// WordPress-Readable Routes (accepts X-API-Key OR Admin Bearer JWT)
+		r.Group(func(r chi.Router) {
+			r.Use(apicfg.middlewareWPOrAuth)
+			r.Get("/contributors/active", apicfg.handlerListActiveContributors)
+			r.Get("/events", apicfg.handlerListEvents)
+		})
 
-		// Banlist
-		r.Post("/banlist", apicfg.handlerCreateBan)
-		r.Get("/banlist", apicfg.handlerListActiveBans)
-		r.Put("/banlist/{id}", apicfg.handlerUpdateBan)
-		r.Delete("/banlist/{id}", apicfg.handlerDeleteBan)
+		// Admin-Only Routes (requires valid Admin Bearer JWT)
+		r.Group(func(r chi.Router) {
+			r.Use(apicfg.middlewareRequireAuth)
 
-		// Statuses
-		r.Post("/statuses", apicfg.handlerCreateStatus)
-		r.Get("/statuses", apicfg.handlerListStatuses)
+			// Contributors
+			r.Post("/contributors", apicfg.handlerCreateContributor)
+			r.Get("/contributors", apicfg.handlerListAllContributors)
+			r.Get("/contributors/{id}", apicfg.handlerGetContributor)
+			r.Put("/contributors/{id}", apicfg.handlerUpdateContributor)
+			r.Delete("/contributors/{id}", apicfg.handlerDeleteContributor)
+
+			// Events & Tickets
+			r.Post("/events", apicfg.handlerCreateEvent)
+			r.Get("/events/{eventID}", apicfg.handlerGetEvent)
+			r.Put("/events/{eventID}", apicfg.handlerUpdateEvent)
+			r.Delete("/events/{eventID}", apicfg.handlerDeleteEvent)
+
+			r.Post("/events/{eventID}/tickets", apicfg.handlerUpsertEventTicket)
+			r.Get("/events/{eventID}/roster", apicfg.handlerListEventRoster)
+			r.Post("/events/{eventID}/checkin/{contributorID}", apicfg.handlerCheckInContributor)
+			r.Get("/events/{eventID}/stats", apicfg.handlerGetEventStats)
+
+			// Banlist
+			r.Post("/banlist", apicfg.handlerCreateBan)
+			r.Get("/banlist", apicfg.handlerListActiveBans)
+			r.Put("/banlist/{id}", apicfg.handlerUpdateBan)
+			r.Delete("/banlist/{id}", apicfg.handlerDeleteBan)
+
+			// Statuses
+			r.Post("/statuses", apicfg.handlerCreateStatus)
+			r.Get("/statuses", apicfg.handlerListStatuses)
+		})
 	})
 
 	r.Get("/reset", func(w http.ResponseWriter, r *http.Request) {
