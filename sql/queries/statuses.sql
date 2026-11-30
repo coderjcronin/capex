@@ -1,6 +1,6 @@
 -- name: CreateStatus :one
-INSERT INTO statuses (id, displayName, shortName, description)
-VALUES ($1, $2, $3, $4)
+INSERT INTO statuses (displayName, shortName, description)
+VALUES ($1, $2, $3)
 RETURNING *;
 
 -- name: GetStatusByID :one

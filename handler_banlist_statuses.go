@@ -11,7 +11,6 @@ import (
 )
 
 type banlistRequest struct {
-	ID            int32      `json:"id"`
 	Name          string     `json:"name"`
 	Email         *string    `json:"email"`
 	Fetname       *string    `json:"fetname"`
@@ -30,7 +29,6 @@ func (cfg *apiConfig) handlerCreateBan(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ban, err := cfg.db.CreateBanlistEntry(r.Context(), database.CreateBanlistEntryParams{
-		ID:            req.ID,
 		Name:          req.Name,
 		Email:         toNullString(req.Email),
 		Fetname:       toNullString(req.Fetname),
@@ -102,7 +100,6 @@ func (cfg *apiConfig) handlerDeleteBan(w http.ResponseWriter, r *http.Request) {
 }
 
 type statusRequest struct {
-	ID          int32   `json:"id"`
 	Displayname string  `json:"display_name"`
 	Shortname   string  `json:"short_name"`
 	Description *string `json:"description"`
@@ -116,7 +113,6 @@ func (cfg *apiConfig) handlerCreateStatus(w http.ResponseWriter, r *http.Request
 	}
 
 	status, err := cfg.db.CreateStatus(r.Context(), database.CreateStatusParams{
-		ID:          req.ID,
 		Displayname: req.Displayname,
 		Shortname:   req.Shortname,
 		Description: toNullString(req.Description),
