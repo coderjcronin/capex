@@ -22,8 +22,8 @@ SELECT EXISTS (
     SELECT 1 FROM banlist
     WHERE (expires_at IS NULL OR expires_at > NOW())
       AND (
-          (email IS NOT NULL AND LOWER(email) = LOWER($1))
-          OR LOWER(name) = LOWER($2)
+          (email IS NOT NULL AND LOWER(email) = LOWER(sqlc.arg(email)::TEXT))
+          OR LOWER(name) = LOWER(sqlc.arg(name)::TEXT)
       )
 ) AS is_banned;
 

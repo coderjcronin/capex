@@ -16,19 +16,19 @@ SELECT EXISTS (
     SELECT 1 FROM banlist
     WHERE (expires_at IS NULL OR expires_at > NOW())
       AND (
-          (email IS NOT NULL AND LOWER(email) = LOWER($1))
-          OR LOWER(name) = LOWER($2)
+          (email IS NOT NULL AND LOWER(email) = LOWER($1::TEXT))
+          OR LOWER(name) = LOWER($2::TEXT)
       )
 ) AS is_banned
 `
 
 type CheckIfBannedParams struct {
-	Lower   string
-	Lower_2 string
+	Email string
+	Name  string
 }
 
 func (q *Queries) CheckIfBanned(ctx context.Context, arg CheckIfBannedParams) (bool, error) {
-	row := q.db.QueryRowContext(ctx, checkIfBanned, arg.Lower, arg.Lower_2)
+	row := q.db.QueryRowContext(ctx, checkIfBanned, arg.Email, arg.Name)
 	var is_banned bool
 	err := row.Scan(&is_banned)
 	return is_banned, err

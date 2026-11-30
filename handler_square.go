@@ -145,7 +145,7 @@ func (cfg *apiConfig) handlerSquareWebhook(w http.ResponseWriter, r *http.Reques
 }
 
 func (cfg *apiConfig) fetchSquareOrder(orderID string) (*squareOrder, error) {
-	url := fmt.Sprintf("https://squareup.com", orderID)
+	url := fmt.Sprintf("https://connect.squareup.com/v2/orders/%s", orderID)
 	req, err := http.NewRequest("GET", url, bytes.NewBuffer(nil))
 	if err != nil {
 		return nil, err
@@ -185,11 +185,12 @@ func (cfg *apiConfig) processSquareOrder(r *http.Request, order squareOrder, buy
 		}
 		// Flag if buyer email is on the banlist
 		if banned, _ := cfg.db.CheckIfBanned(ctx, database.CheckIfBannedParams{
-			Email: sql.NullString{String: buyerEmail, Valid: true},
+			Email: buyerEmail,
 			Name:  "",
 		}); banned {
 			log.Printf("ALERT: Banned email %s purchased Square order %s", buyerEmail, order.ID)
 		}
+
 	}
 
 	// 3. Determine if purchase was pre-purchased (before event date) or on-site (same day)
