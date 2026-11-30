@@ -171,6 +171,7 @@ func main() {
 			apicfg.db.WipeBanlistTable(r.Context())
 			apicfg.db.WipeEventTable(r.Context())
 			apicfg.db.WipeStatusTable(r.Context())
+			apicfg.db.WipeProcessedWebhooksTable(r.Context())
 			w.Write([]byte("CAPEX API reset"))
 		}
 

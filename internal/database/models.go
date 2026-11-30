@@ -73,6 +73,13 @@ type EventTicket struct {
 	BuyerEmail      sql.NullString
 }
 
+type ProcessedWebhook struct {
+	EventID       string
+	EventType     string
+	SquareOrderID sql.NullString
+	ProcessedAt   time.Time
+}
+
 type Status struct {
 	ID          int32
 	Displayname string

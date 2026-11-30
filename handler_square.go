@@ -19,8 +19,9 @@ import (
 
 // SquareWebhookEvent represents the outer Square webhook envelope
 type squareWebhookEvent struct {
-	Type string `json:"type"`
-	Data struct {
+	EventID string `json:"event_id"`
+	Type    string `json:"type"`
+	Data    struct {
 		ID     string          `json:"id"`
 		Object json.RawMessage `json:"object"`
 	} `json:"data"`
@@ -112,8 +113,24 @@ func (cfg *apiConfig) handlerSquareWebhook(w http.ResponseWriter, r *http.Reques
 			w.WriteHeader(http.StatusOK)
 			return
 		}
+
+		// Atomically claim event_id + order_id; skip if already processed
+		if _, err := cfg.db.ClaimSquareWebhook(r.Context(), database.ClaimSquareWebhookParams{
+			EventID:       event.EventID,
+			EventType:     event.Type,
+			SquareOrderID: wrapper.Order.ID,
+		}); err != nil {
+			log.Printf("Duplicate Square webhook skipped (event=%s, order=%s)", event.EventID, wrapper.Order.ID)
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+
 		if err := cfg.processSquareOrder(r, wrapper.Order, ""); err != nil {
-			log.Printf("Square order processing warning: %v", err)
+			// Release claim if processing failed so Square's retry can re-attempt
+			_ = cfg.db.DeleteProcessedWebhook(r.Context(), event.EventID)
+			log.Printf("Square order processing error: %v", err)
+			respondWithError(w, http.StatusInternalServerError, "Failed to process order")
+			return
 		}
 
 	case "payment.created":
@@ -128,19 +145,34 @@ func (cfg *apiConfig) handlerSquareWebhook(w http.ResponseWriter, r *http.Reques
 			w.WriteHeader(http.StatusOK)
 			return
 		}
-		// Fetch full order from Square Orders API to read line_items
-		order, err := cfg.fetchSquareOrder(wrapper.Payment.OrderID)
-		if err != nil {
-			log.Printf("Failed to fetch Square order %s: %v", wrapper.Payment.OrderID, err)
+
+		// Atomically claim event_id + order_id; skip if order.updated already handled this order
+		if _, err := cfg.db.ClaimSquareWebhook(r.Context(), database.ClaimSquareWebhookParams{
+			EventID:       event.EventID,
+			EventType:     event.Type,
+			SquareOrderID: wrapper.Payment.OrderID,
+		}); err != nil {
+			log.Printf("Duplicate Square payment webhook skipped (event=%s, order=%s)", event.EventID, wrapper.Payment.OrderID)
 			w.WriteHeader(http.StatusOK)
 			return
 		}
+
+		order, err := cfg.fetchSquareOrder(wrapper.Payment.OrderID)
+		if err != nil {
+			_ = cfg.db.DeleteProcessedWebhook(r.Context(), event.EventID)
+			log.Printf("Failed to fetch Square order %s: %v", wrapper.Payment.OrderID, err)
+			respondWithError(w, http.StatusBadGateway, "Failed to fetch order from Square")
+			return
+		}
+
 		if err := cfg.processSquareOrder(r, *order, wrapper.Payment.BuyerEmailAddress); err != nil {
-			log.Printf("Square payment order processing warning: %v", err)
+			_ = cfg.db.DeleteProcessedWebhook(r.Context(), event.EventID)
+			log.Printf("Square payment order processing error: %v", err)
+			respondWithError(w, http.StatusInternalServerError, "Failed to process payment order")
+			return
 		}
 	}
 
-	// Always return 200 OK quickly so Square does not retry delivered webhooks
 	w.WriteHeader(http.StatusOK)
 }
 
