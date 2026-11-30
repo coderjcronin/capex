@@ -15,12 +15,12 @@ const checkInContributor = `-- name: CheckInContributor :one
 UPDATE event_tickets
 SET checked_in_at = NOW(), updated_at = NOW()
 WHERE event_id = $1 AND contributor_id = $2
-RETURNING id, created_at, updated_at, event_id, contributor_id, ticket_tier, pre_purchased, square_order_id, amount_paid_cents, checked_in_at, notes
+RETURNING id, created_at, updated_at, event_id, contributor_id, ticket_tier, pre_purchased, square_order_id, amount_paid_cents, checked_in_at, notes, is_guest, buyer_email
 `
 
 type CheckInContributorParams struct {
 	EventID       int32
-	ContributorID int32
+	ContributorID sql.NullInt32
 }
 
 func (q *Queries) CheckInContributor(ctx context.Context, arg CheckInContributorParams) (EventTicket, error) {
@@ -38,6 +38,60 @@ func (q *Queries) CheckInContributor(ctx context.Context, arg CheckInContributor
 		&i.AmountPaidCents,
 		&i.CheckedInAt,
 		&i.Notes,
+		&i.IsGuest,
+		&i.BuyerEmail,
+	)
+	return i, err
+}
+
+const createSquareTicket = `-- name: CreateSquareTicket :one
+INSERT INTO event_tickets (
+    event_id, contributor_id, ticket_tier, pre_purchased,
+    square_order_id, amount_paid_cents, is_guest, buyer_email, notes
+)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+RETURNING id, created_at, updated_at, event_id, contributor_id, ticket_tier, pre_purchased, square_order_id, amount_paid_cents, checked_in_at, notes, is_guest, buyer_email
+`
+
+type CreateSquareTicketParams struct {
+	EventID         int32
+	ContributorID   sql.NullInt32
+	TicketTier      string
+	PrePurchased    bool
+	SquareOrderID   sql.NullString
+	AmountPaidCents int32
+	IsGuest         bool
+	BuyerEmail      sql.NullString
+	Notes           sql.NullString
+}
+
+func (q *Queries) CreateSquareTicket(ctx context.Context, arg CreateSquareTicketParams) (EventTicket, error) {
+	row := q.db.QueryRowContext(ctx, createSquareTicket,
+		arg.EventID,
+		arg.ContributorID,
+		arg.TicketTier,
+		arg.PrePurchased,
+		arg.SquareOrderID,
+		arg.AmountPaidCents,
+		arg.IsGuest,
+		arg.BuyerEmail,
+		arg.Notes,
+	)
+	var i EventTicket
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.EventID,
+		&i.ContributorID,
+		&i.TicketTier,
+		&i.PrePurchased,
+		&i.SquareOrderID,
+		&i.AmountPaidCents,
+		&i.CheckedInAt,
+		&i.Notes,
+		&i.IsGuest,
+		&i.BuyerEmail,
 	)
 	return i, err
 }
@@ -84,7 +138,7 @@ func (q *Queries) GetEventSummaryStats(ctx context.Context, id int32) (GetEventS
 
 const listEventRoster = `-- name: ListEventRoster :many
 SELECT 
-    t.id, t.created_at, t.updated_at, t.event_id, t.contributor_id, t.ticket_tier, t.pre_purchased, t.square_order_id, t.amount_paid_cents, t.checked_in_at, t.notes,
+    t.id, t.created_at, t.updated_at, t.event_id, t.contributor_id, t.ticket_tier, t.pre_purchased, t.square_order_id, t.amount_paid_cents, t.checked_in_at, t.notes, t.is_guest, t.buyer_email,
     c.name AS contributor_name,
     c.scenename,
     c.fetname,
@@ -100,13 +154,15 @@ type ListEventRosterRow struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	EventID         int32
-	ContributorID   int32
+	ContributorID   sql.NullInt32
 	TicketTier      string
 	PrePurchased    bool
 	SquareOrderID   sql.NullString
 	AmountPaidCents int32
 	CheckedInAt     sql.NullTime
 	Notes           sql.NullString
+	IsGuest         bool
+	BuyerEmail      sql.NullString
 	ContributorName string
 	Scenename       sql.NullString
 	Fetname         sql.NullString
@@ -134,6 +190,8 @@ func (q *Queries) ListEventRoster(ctx context.Context, eventID int32) ([]ListEve
 			&i.AmountPaidCents,
 			&i.CheckedInAt,
 			&i.Notes,
+			&i.IsGuest,
+			&i.BuyerEmail,
 			&i.ContributorName,
 			&i.Scenename,
 			&i.Fetname,
@@ -165,12 +223,12 @@ ON CONFLICT (event_id, contributor_id) DO UPDATE SET
     square_order_id = COALESCE(EXCLUDED.square_order_id, event_tickets.square_order_id),
     amount_paid_cents = EXCLUDED.amount_paid_cents,
     notes = EXCLUDED.notes
-RETURNING id, created_at, updated_at, event_id, contributor_id, ticket_tier, pre_purchased, square_order_id, amount_paid_cents, checked_in_at, notes
+RETURNING id, created_at, updated_at, event_id, contributor_id, ticket_tier, pre_purchased, square_order_id, amount_paid_cents, checked_in_at, notes, is_guest, buyer_email
 `
 
 type UpsertEventTicketParams struct {
 	EventID         int32
-	ContributorID   int32
+	ContributorID   sql.NullInt32
 	TicketTier      string
 	PrePurchased    bool
 	SquareOrderID   sql.NullString
@@ -201,6 +259,8 @@ func (q *Queries) UpsertEventTicket(ctx context.Context, arg UpsertEventTicketPa
 		&i.AmountPaidCents,
 		&i.CheckedInAt,
 		&i.Notes,
+		&i.IsGuest,
+		&i.BuyerEmail,
 	)
 	return i, err
 }

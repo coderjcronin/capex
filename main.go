@@ -19,10 +19,13 @@ import (
 )
 
 type apiConfig struct {
-	db        *database.Queries
-	jwtSecret string
-	wpAPIKey  string
-	platform  string
+	db                *database.Queries
+	jwtSecret         string
+	wpAPIKey          string
+	platform          string
+	squareSigKey      string
+	squareWebhookURL  string
+	squareAccessToken string
 }
 
 //go:embed static_html/*
@@ -63,10 +66,13 @@ func main() {
 	wpAPIKey := os.Getenv("WP_API_KEY")
 
 	apicfg := apiConfig{
-		db:        dbQueries,
-		jwtSecret: jwtSecret,
-		wpAPIKey:  wpAPIKey,
-		platform:  platform,
+		db:                dbQueries,
+		jwtSecret:         jwtSecret,
+		wpAPIKey:          wpAPIKey,
+		platform:          platform,
+		squareSigKey:      os.Getenv("SQUARE_WEBHOOK_SIGNATURE_KEY"),
+		squareWebhookURL:  os.Getenv("SQUARE_WEBHOOK_URL"),
+		squareAccessToken: os.Getenv("SQUARE_ACCESS_TOKEN"),
 	}
 
 	apicfg.db = dbQueries
@@ -167,7 +173,11 @@ func main() {
 			apicfg.db.WipeStatusTable(r.Context())
 			w.Write([]byte("CAPEX API reset"))
 		}
+
 	})
+
+	r.Post("/webhooks/square", apicfg.handlerSquareWebhook)
+
 	http.ListenAndServe(":8080", r)
 
 }

@@ -19,7 +19,7 @@ type eventRequest struct {
 }
 
 type ticketRequest struct {
-	ContributorID   int32   `json:"contributor_id"`
+	ContributorID   *int32  `json:"contributor_id"`
 	TicketTier      string  `json:"ticket_tier"` // "demo", "play", "full", "volunteer"
 	PrePurchased    bool    `json:"pre_purchased"`
 	SquareOrderID   *string `json:"square_order_id"`
@@ -129,7 +129,7 @@ func (cfg *apiConfig) handlerUpsertEventTicket(w http.ResponseWriter, r *http.Re
 
 	ticket, err := cfg.db.UpsertEventTicket(r.Context(), database.UpsertEventTicketParams{
 		EventID:         int32(eventID),
-		ContributorID:   req.ContributorID,
+		ContributorID:   toNullInt32(req.ContributorID),
 		TicketTier:      req.TicketTier,
 		PrePurchased:    req.PrePurchased,
 		SquareOrderID:   toNullString(req.SquareOrderID),
@@ -170,9 +170,10 @@ func (cfg *apiConfig) handlerCheckInContributor(w http.ResponseWriter, r *http.R
 		return
 	}
 
+	contributorID32 := int32(contributorID)
 	ticket, err := cfg.db.CheckInContributor(r.Context(), database.CheckInContributorParams{
 		EventID:       int32(eventID),
-		ContributorID: int32(contributorID),
+		ContributorID: toNullInt32(&contributorID32),
 	})
 	if err != nil {
 		respondWithError(w, http.StatusNotFound, "Ticket not found for contributor at this event")

@@ -62,13 +62,15 @@ type EventTicket struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	EventID         int32
-	ContributorID   int32
+	ContributorID   sql.NullInt32
 	TicketTier      string
 	PrePurchased    bool
 	SquareOrderID   sql.NullString
 	AmountPaidCents int32
 	CheckedInAt     sql.NullTime
 	Notes           sql.NullString
+	IsGuest         bool
+	BuyerEmail      sql.NullString
 }
 
 type Status struct {

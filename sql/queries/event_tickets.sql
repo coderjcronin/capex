@@ -33,6 +33,15 @@ LEFT JOIN event_tickets t ON t.event_id = e.id
 WHERE e.id = $1
 GROUP BY e.id;
 
+-- name: CreateSquareTicket :one
+INSERT INTO event_tickets (
+    event_id, contributor_id, ticket_tier, pre_purchased,
+    square_order_id, amount_paid_cents, is_guest, buyer_email, notes
+)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+RETURNING *;
+
+
 -- name: ListEventRoster :many
 SELECT 
     t.*,

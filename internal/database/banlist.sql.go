@@ -11,6 +11,29 @@ import (
 	"time"
 )
 
+const checkIfBanned = `-- name: CheckIfBanned :one
+SELECT EXISTS (
+    SELECT 1 FROM banlist
+    WHERE (expires_at IS NULL OR expires_at > NOW())
+      AND (
+          (email IS NOT NULL AND LOWER(email) = LOWER($1))
+          OR LOWER(name) = LOWER($2)
+      )
+) AS is_banned
+`
+
+type CheckIfBannedParams struct {
+	Lower   string
+	Lower_2 string
+}
+
+func (q *Queries) CheckIfBanned(ctx context.Context, arg CheckIfBannedParams) (bool, error) {
+	row := q.db.QueryRowContext(ctx, checkIfBanned, arg.Lower, arg.Lower_2)
+	var is_banned bool
+	err := row.Scan(&is_banned)
+	return is_banned, err
+}
+
 const createBanlistEntry = `-- name: CreateBanlistEntry :one
 INSERT INTO banlist (created_at, updated_at, name, email, fetname, reason, contributor_id, effective_at, expires_at, admin_note)
 VALUES (NOW(), NOW(), $1, $2, $3, $4, $5, $6, $7, $8)

@@ -112,6 +112,31 @@ func (q *Queries) GetEventByID(ctx context.Context, id int32) (Event, error) {
 	return i, err
 }
 
+const getUpcomingEventByDate = `-- name: GetUpcomingEventByDate :one
+SELECT id, created_at, updated_at, eventname, eventdate, eventlocation, eventdescription, educators, vendors, adminnote FROM events
+WHERE eventDate >= DATE_TRUNC('day', $1::TIMESTAMP)
+ORDER BY eventDate ASC
+LIMIT 1
+`
+
+func (q *Queries) GetUpcomingEventByDate(ctx context.Context, dollar_1 time.Time) (Event, error) {
+	row := q.db.QueryRowContext(ctx, getUpcomingEventByDate, dollar_1)
+	var i Event
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Eventname,
+		&i.Eventdate,
+		&i.Eventlocation,
+		&i.Eventdescription,
+		pq.Array(&i.Educators),
+		pq.Array(&i.Vendors),
+		&i.Adminnote,
+	)
+	return i, err
+}
+
 const listEvents = `-- name: ListEvents :many
 SELECT id, created_at, updated_at, eventname, eventdate, eventlocation, eventdescription, educators, vendors, adminnote FROM events ORDER BY eventDate DESC
 `
