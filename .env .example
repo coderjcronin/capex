@@ -1,2 +1,4 @@
 DB_PATH="postgres://postgres:postgres@localhost:5432/capex?sslmode=disable"
 PLATFORM="dev"
+JWT_SECRET=replace-with-a-long-random-secret-string
+WP_API_KEY=optional-readonly-key-for-wordpress

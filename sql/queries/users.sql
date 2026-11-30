@@ -16,6 +16,10 @@ SELECT * FROM users WHERE id = $1;
 -- name: GetUserByName :one
 SELECT * FROM users WHERE name = $1;
 
+-- name: GetUserByEmail :one
+SELECT * FROM users WHERE LOWER(email) = LOWER($1);
+
+
 -- name: WipeUserTable :exec
 DELETE FROM users;
 

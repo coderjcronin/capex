@@ -12,13 +12,12 @@ import (
 )
 
 const createBanlistEntry = `-- name: CreateBanlistEntry :one
-INSERT INTO banlist (id, created_at, updated_at, name, email, fetname, reason, contributor_id, effective_at, expires_at, admin_note)
-VALUES ($1, NOW(), NOW(), $2, $3, $4, $5, $6, $7, $8, $9)
+INSERT INTO banlist (created_at, updated_at, name, email, fetname, reason, contributor_id, effective_at, expires_at, admin_note)
+VALUES (NOW(), NOW(), $1, $2, $3, $4, $5, $6, $7, $8)
 RETURNING id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note, email, fetname
 `
 
 type CreateBanlistEntryParams struct {
-	ID            int32
 	Name          string
 	Email         sql.NullString
 	Fetname       sql.NullString
@@ -31,7 +30,6 @@ type CreateBanlistEntryParams struct {
 
 func (q *Queries) CreateBanlistEntry(ctx context.Context, arg CreateBanlistEntryParams) (Banlist, error) {
 	row := q.db.QueryRowContext(ctx, createBanlistEntry,
-		arg.ID,
 		arg.Name,
 		arg.Email,
 		arg.Fetname,

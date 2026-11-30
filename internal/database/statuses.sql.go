@@ -11,25 +11,19 @@ import (
 )
 
 const createStatus = `-- name: CreateStatus :one
-INSERT INTO statuses (id, displayName, shortName, description)
-VALUES ($1, $2, $3, $4)
+INSERT INTO statuses (displayName, shortName, description)
+VALUES ($1, $2, $3)
 RETURNING id, displayname, shortname, description
 `
 
 type CreateStatusParams struct {
-	ID          int32
 	Displayname string
 	Shortname   string
 	Description sql.NullString
 }
 
 func (q *Queries) CreateStatus(ctx context.Context, arg CreateStatusParams) (Status, error) {
-	row := q.db.QueryRowContext(ctx, createStatus,
-		arg.ID,
-		arg.Displayname,
-		arg.Shortname,
-		arg.Description,
-	)
+	row := q.db.QueryRowContext(ctx, createStatus, arg.Displayname, arg.Shortname, arg.Description)
 	var i Status
 	err := row.Scan(
 		&i.ID,
