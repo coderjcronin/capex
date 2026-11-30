@@ -50,5 +50,8 @@ ORDER BY c.id ASC;
 -- name: ListAllContributors :many
 SELECT * FROM contributors ORDER BY id ASC;
 
+-- name: DeleteContributor :exec
+DELETE FROM contributors WHERE id = $1;
+
 -- name: WipeContributorTable :exec
 DELETE FROM contributors;

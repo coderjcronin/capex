@@ -1,32 +1,25 @@
 -- name: CreateBanlistEntry :one
-INSERT INTO banlist (id, created_at, updated_at, name, reason, contributor_id, effective_at, expires_at, admin_note)
-VALUES (
-    $1,
-    NOW(),
-    NOW(),
-    $2,
-    $3,
-    $4,
-    $5,
-    $6,
-    $7
-)
+INSERT INTO banlist (id, created_at, updated_at, name, email, fetname, reason, contributor_id, effective_at, expires_at, admin_note)
+VALUES ($1, NOW(), NOW(), $2, $3, $4, $5, $6, $7, $8, $9)
 RETURNING *;
 
--- name: GetBanlistEntryByID :one
-SELECT * FROM banlist WHERE id = $1;
-
--- name: updateBanlistEntry :one
+-- name: UpdateBanlistEntry :one
 UPDATE banlist SET 
     updated_at = NOW(),
     name = $2,
-    reason = $3,
-    contributor_id = $4,
-    effective_at = $5,
-    expires_at = $6,
-    admin_note = $7
+    email = $3,
+    fetname = $4,
+    reason = $5,
+    contributor_id = $6,
+    effective_at = $7,
+    expires_at = $8,
+    admin_note = $9
 WHERE id = $1
 RETURNING *;
+
+
+-- name: GetBanlistEntryByID :one
+SELECT * FROM banlist WHERE id = $1;
 
 -- name: DeleteBanlistEntry :exec
 DELETE FROM banlist WHERE id = $1;

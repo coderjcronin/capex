@@ -12,24 +12,16 @@ import (
 )
 
 const createBanlistEntry = `-- name: CreateBanlistEntry :one
-INSERT INTO banlist (id, created_at, updated_at, name, reason, contributor_id, effective_at, expires_at, admin_note)
-VALUES (
-    $1,
-    NOW(),
-    NOW(),
-    $2,
-    $3,
-    $4,
-    $5,
-    $6,
-    $7
-)
+INSERT INTO banlist (id, created_at, updated_at, name, email, fetname, reason, contributor_id, effective_at, expires_at, admin_note)
+VALUES ($1, NOW(), NOW(), $2, $3, $4, $5, $6, $7, $8, $9)
 RETURNING id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note, email, fetname
 `
 
 type CreateBanlistEntryParams struct {
 	ID            int32
 	Name          string
+	Email         sql.NullString
+	Fetname       sql.NullString
 	Reason        string
 	ContributorID sql.NullInt32
 	EffectiveAt   time.Time
@@ -41,6 +33,8 @@ func (q *Queries) CreateBanlistEntry(ctx context.Context, arg CreateBanlistEntry
 	row := q.db.QueryRowContext(ctx, createBanlistEntry,
 		arg.ID,
 		arg.Name,
+		arg.Email,
+		arg.Fetname,
 		arg.Reason,
 		arg.ContributorID,
 		arg.EffectiveAt,
@@ -447,31 +441,26 @@ func (q *Queries) ListExpiredBanlistEntriesByName(ctx context.Context, name stri
 	return items, nil
 }
 
-const wipeBanlistTable = `-- name: WipeBanlistTable :exec
-DELETE FROM banlist
-`
-
-func (q *Queries) WipeBanlistTable(ctx context.Context) error {
-	_, err := q.db.ExecContext(ctx, wipeBanlistTable)
-	return err
-}
-
-const updateBanlistEntry = `-- name: updateBanlistEntry :one
+const updateBanlistEntry = `-- name: UpdateBanlistEntry :one
 UPDATE banlist SET 
     updated_at = NOW(),
     name = $2,
-    reason = $3,
-    contributor_id = $4,
-    effective_at = $5,
-    expires_at = $6,
-    admin_note = $7
+    email = $3,
+    fetname = $4,
+    reason = $5,
+    contributor_id = $6,
+    effective_at = $7,
+    expires_at = $8,
+    admin_note = $9
 WHERE id = $1
 RETURNING id, created_at, updated_at, effective_at, contributor_id, name, reason, expires_at, admin_note, email, fetname
 `
 
-type updateBanlistEntryParams struct {
+type UpdateBanlistEntryParams struct {
 	ID            int32
 	Name          string
+	Email         sql.NullString
+	Fetname       sql.NullString
 	Reason        string
 	ContributorID sql.NullInt32
 	EffectiveAt   time.Time
@@ -479,10 +468,12 @@ type updateBanlistEntryParams struct {
 	AdminNote     sql.NullString
 }
 
-func (q *Queries) updateBanlistEntry(ctx context.Context, arg updateBanlistEntryParams) (Banlist, error) {
+func (q *Queries) UpdateBanlistEntry(ctx context.Context, arg UpdateBanlistEntryParams) (Banlist, error) {
 	row := q.db.QueryRowContext(ctx, updateBanlistEntry,
 		arg.ID,
 		arg.Name,
+		arg.Email,
+		arg.Fetname,
 		arg.Reason,
 		arg.ContributorID,
 		arg.EffectiveAt,
@@ -504,4 +495,13 @@ func (q *Queries) updateBanlistEntry(ctx context.Context, arg updateBanlistEntry
 		&i.Fetname,
 	)
 	return i, err
+}
+
+const wipeBanlistTable = `-- name: WipeBanlistTable :exec
+DELETE FROM banlist
+`
+
+func (q *Queries) WipeBanlistTable(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, wipeBanlistTable)
+	return err
 }

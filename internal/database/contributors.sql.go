@@ -76,6 +76,15 @@ func (q *Queries) CreateContributor(ctx context.Context, arg CreateContributorPa
 	return i, err
 }
 
+const deleteContributor = `-- name: DeleteContributor :exec
+DELETE FROM contributors WHERE id = $1
+`
+
+func (q *Queries) DeleteContributor(ctx context.Context, id int32) error {
+	_, err := q.db.ExecContext(ctx, deleteContributor, id)
+	return err
+}
+
 const getContributorByEmail = `-- name: GetContributorByEmail :one
 SELECT id, cstatus, created_at, updated_at, name, email, fetname, scenename, streetaddress, phone, joindate, idverified, adminnote, nda_signed_year, dues_paid_year, fetlife_url FROM contributors WHERE LOWER(email) = LOWER($1)
 `

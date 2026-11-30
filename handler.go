@@ -1,13 +1,11 @@
 package main
 
 import (
+	"database/sql"
 	"encoding/json"
 	"log"
 	"net/http"
-	"strconv"
-
-	"github.com/coderjcronin/capex/internal/database"
-	"github.com/go-chi/chi/v5"
+	"time"
 )
 
 func respondWithError(w http.ResponseWriter, code int, msg string) {
@@ -29,54 +27,30 @@ func respondWithJSON(w http.ResponseWriter, code int, payload interface{}) {
 	w.Write(dat)
 }
 
-// WordPress Roll Endpoint: GET /api/contributors/active
-func (cfg *apiConfig) handlerListActiveContributors(w http.ResponseWriter, r *http.Request) {
-	contributors, err := cfg.db.ListActiveContributors(r.Context())
-	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, "Failed to fetch active contributors")
-		return
+func toNullString(s *string) sql.NullString {
+	if s == nil || *s == "" {
+		return sql.NullString{Valid: false}
 	}
-	respondWithJSON(w, http.StatusOK, contributors)
+	return sql.NullString{String: *s, Valid: true}
 }
 
-// Event Check-In Endpoint: POST /api/events/{eventID}/checkin/{contributorID}
-func (cfg *apiConfig) handlerCheckInContributor(w http.ResponseWriter, r *http.Request) {
-	eventID, err := strconv.Atoi(chi.URLParam(r, "eventID"))
-	if err != nil {
-		respondWithError(w, http.StatusBadRequest, "Invalid event ID")
-		return
+func toNullInt32(i *int32) sql.NullInt32 {
+	if i == nil {
+		return sql.NullInt32{Valid: false}
 	}
-	contributorID, err := strconv.Atoi(chi.URLParam(r, "contributorID"))
-	if err != nil {
-		respondWithError(w, http.StatusBadRequest, "Invalid contributor ID")
-		return
-	}
-
-	ticket, err := cfg.db.CheckInContributor(r.Context(), database.CheckInContributorParams{
-		EventID:       int32(eventID),
-		ContributorID: int32(contributorID),
-	})
-	if err != nil {
-		respondWithError(w, http.StatusNotFound, "Ticket not found for contributor at this event")
-		return
-	}
-
-	respondWithJSON(w, http.StatusOK, ticket)
+	return sql.NullInt32{Int32: *i, Valid: true}
 }
 
-// Event Totals & Attendance Report: GET /api/events/{eventID}/stats
-func (cfg *apiConfig) handlerGetEventStats(w http.ResponseWriter, r *http.Request) {
-	eventID, err := strconv.Atoi(chi.URLParam(r, "eventID"))
-	if err != nil {
-		respondWithError(w, http.StatusBadRequest, "Invalid event ID")
-		return
+func toNullBool(b *bool) sql.NullBool {
+	if b == nil {
+		return sql.NullBool{Valid: false}
 	}
+	return sql.NullBool{Bool: *b, Valid: true}
+}
 
-	stats, err := cfg.db.GetEventSummaryStats(r.Context(), int32(eventID))
-	if err != nil {
-		respondWithError(w, http.StatusNotFound, "Event not found")
-		return
+func toNullTime(t *time.Time) sql.NullTime {
+	if t == nil {
+		return sql.NullTime{Valid: false}
 	}
-
-	respondWithJSON(w, http.StatusOK, stats)
+	return sql.NullTime{Time: *t, Valid: true}
 }
