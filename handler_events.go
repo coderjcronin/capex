@@ -11,7 +11,6 @@ import (
 )
 
 type eventRequest struct {
-	ID               int32     `json:"id"`
 	Eventname        string    `json:"event_name"`
 	Eventdescription *string   `json:"event_description"`
 	Eventdate        time.Time `json:"event_date"`
@@ -36,7 +35,6 @@ func (cfg *apiConfig) handlerCreateEvent(w http.ResponseWriter, r *http.Request)
 	}
 
 	event, err := cfg.db.CreateEvent(r.Context(), database.CreateEventParams{
-		ID:               req.ID,
 		Eventname:        req.Eventname,
 		Eventdescription: toNullString(req.Eventdescription),
 		Eventdate:        req.Eventdate,
