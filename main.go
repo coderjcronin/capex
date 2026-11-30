@@ -33,10 +33,13 @@ func main() {
 
 	pathToDB := os.Getenv("DB_PATH")
 	platform := os.Getenv("PLATFORM")
-	if platform == "dev" {
+	switch platform {
+	case "dev":
 		log.Println("Running in development mode")
-	} else if platform == "prod" {
+	case "prod":
 		log.Println("Running in production mode")
+	default:
+		log.Fatal("Invalid PLATFORM environment variable")
 	}
 
 	if pathToDB == "" {
@@ -84,9 +87,35 @@ func main() {
 	})
 
 	r.Route("/api", func(r chi.Router) {
+		// Contributors
+		r.Post("/contributors", apicfg.handlerCreateContributor)
+		r.Get("/contributors", apicfg.handlerListAllContributors)
 		r.Get("/contributors/active", apicfg.handlerListActiveContributors)
+		r.Get("/contributors/{id}", apicfg.handlerGetContributor)
+		r.Put("/contributors/{id}", apicfg.handlerUpdateContributor)
+		r.Delete("/contributors/{id}", apicfg.handlerDeleteContributor)
+
+		// Events & Tickets
+		r.Post("/events", apicfg.handlerCreateEvent)
+		r.Get("/events", apicfg.handlerListEvents)
+		r.Get("/events/{eventID}", apicfg.handlerGetEvent)
+		r.Put("/events/{eventID}", apicfg.handlerUpdateEvent)
+		r.Delete("/events/{eventID}", apicfg.handlerDeleteEvent)
+
+		r.Post("/events/{eventID}/tickets", apicfg.handlerUpsertEventTicket)
+		r.Get("/events/{eventID}/roster", apicfg.handlerListEventRoster)
 		r.Post("/events/{eventID}/checkin/{contributorID}", apicfg.handlerCheckInContributor)
 		r.Get("/events/{eventID}/stats", apicfg.handlerGetEventStats)
+
+		// Banlist
+		r.Post("/banlist", apicfg.handlerCreateBan)
+		r.Get("/banlist", apicfg.handlerListActiveBans)
+		r.Put("/banlist/{id}", apicfg.handlerUpdateBan)
+		r.Delete("/banlist/{id}", apicfg.handlerDeleteBan)
+
+		// Statuses
+		r.Post("/statuses", apicfg.handlerCreateStatus)
+		r.Get("/statuses", apicfg.handlerListStatuses)
 	})
 
 	r.Get("/reset", func(w http.ResponseWriter, r *http.Request) {
