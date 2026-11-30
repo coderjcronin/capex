@@ -76,6 +76,48 @@ func (q *Queries) CreateContributor(ctx context.Context, arg CreateContributorPa
 	return i, err
 }
 
+const createPendingContributorFromSquare = `-- name: CreatePendingContributorFromSquare :one
+INSERT INTO contributors (
+    cStatus, created_at, updated_at, name, email, 
+    dues_paid_year, nda_signed_year, adminNote
+)
+VALUES (
+    1, NOW(), NOW(), $1::TEXT, $2::TEXT,
+    $3::INT, 0, 'Auto-created from Square dues payment'
+)
+RETURNING id, cstatus, created_at, updated_at, name, email, fetname, scenename, streetaddress, phone, joindate, idverified, adminnote, nda_signed_year, dues_paid_year, fetlife_url
+`
+
+type CreatePendingContributorFromSquareParams struct {
+	Name         string
+	Email        string
+	DuesPaidYear int32
+}
+
+func (q *Queries) CreatePendingContributorFromSquare(ctx context.Context, arg CreatePendingContributorFromSquareParams) (Contributor, error) {
+	row := q.db.QueryRowContext(ctx, createPendingContributorFromSquare, arg.Name, arg.Email, arg.DuesPaidYear)
+	var i Contributor
+	err := row.Scan(
+		&i.ID,
+		&i.Cstatus,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Name,
+		&i.Email,
+		&i.Fetname,
+		&i.Scenename,
+		&i.Streetaddress,
+		&i.Phone,
+		&i.Joindate,
+		&i.Idverified,
+		&i.Adminnote,
+		&i.NdaSignedYear,
+		&i.DuesPaidYear,
+		&i.FetlifeUrl,
+	)
+	return i, err
+}
+
 const deleteContributor = `-- name: DeleteContributor :exec
 DELETE FROM contributors WHERE id = $1
 `
@@ -293,6 +335,43 @@ func (q *Queries) UpdateContributor(ctx context.Context, arg UpdateContributorPa
 		arg.NdaSignedYear,
 		arg.Adminnote,
 	)
+	var i Contributor
+	err := row.Scan(
+		&i.ID,
+		&i.Cstatus,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Name,
+		&i.Email,
+		&i.Fetname,
+		&i.Scenename,
+		&i.Streetaddress,
+		&i.Phone,
+		&i.Joindate,
+		&i.Idverified,
+		&i.Adminnote,
+		&i.NdaSignedYear,
+		&i.DuesPaidYear,
+		&i.FetlifeUrl,
+	)
+	return i, err
+}
+
+const updateContributorDuesYear = `-- name: UpdateContributorDuesYear :one
+UPDATE contributors
+SET dues_paid_year = GREATEST(dues_paid_year, $1::INT),
+    updated_at = NOW()
+WHERE id = $2::INT
+RETURNING id, cstatus, created_at, updated_at, name, email, fetname, scenename, streetaddress, phone, joindate, idverified, adminnote, nda_signed_year, dues_paid_year, fetlife_url
+`
+
+type UpdateContributorDuesYearParams struct {
+	DuesPaidYear int32
+	ID           int32
+}
+
+func (q *Queries) UpdateContributorDuesYear(ctx context.Context, arg UpdateContributorDuesYearParams) (Contributor, error) {
+	row := q.db.QueryRowContext(ctx, updateContributorDuesYear, arg.DuesPaidYear, arg.ID)
 	var i Contributor
 	err := row.Scan(
 		&i.ID,

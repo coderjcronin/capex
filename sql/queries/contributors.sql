@@ -47,6 +47,24 @@ WHERE c.dues_paid_year >= EXTRACT(YEAR FROM CURRENT_DATE)::INT
   AND b.id IS NULL
 ORDER BY c.id ASC;
 
+-- name: UpdateContributorDuesYear :one
+UPDATE contributors
+SET dues_paid_year = GREATEST(dues_paid_year, sqlc.arg(dues_paid_year)::INT),
+    updated_at = NOW()
+WHERE id = sqlc.arg(id)::INT
+RETURNING *;
+
+-- name: CreatePendingContributorFromSquare :one
+INSERT INTO contributors (
+    cStatus, created_at, updated_at, name, email, 
+    dues_paid_year, nda_signed_year, adminNote
+)
+VALUES (
+    1, NOW(), NOW(), sqlc.arg(name)::TEXT, sqlc.arg(email)::TEXT,
+    sqlc.arg(dues_paid_year)::INT, 0, 'Auto-created from Square dues payment'
+)
+RETURNING *;
+
 -- name: ListAllContributors :many
 SELECT * FROM contributors ORDER BY id ASC;
 
